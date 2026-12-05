@@ -395,7 +395,7 @@ $('c-disciplina').addEventListener('change', buscarCampus);
 
 /* ---------- montar prova ---------- */
 function novaProva() {
-  return { id: null, titulo: '', cabecalho: { instrucoes: INSTRUCOES_PADRAO }, itens: [], letra: 'normal', criado: null, versoes: novasVersoes() };
+  return { id: null, titulo: '', cabecalho: { instrucoes: INSTRUCOES_PADRAO }, itens: [], letra: 'normal', criado: null, versoes: novasVersoes(), ajustar: true }; // ajustar: o dono prefere prova compacta (só age se poupar folha)
 }
 function novasVersoes() {
   return { n: 1, questoes: true, alternativas: true, semente: Math.floor(Math.random() * 2 ** 31) };

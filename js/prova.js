@@ -6,6 +6,29 @@ import { desenharFormulas } from './formula.js';
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const semConteudo = h => !/<img|class="f"/.test(h || '') && !(h || '').replace(/<[^>]*>|&nbsp;|\s/g, '');
+// tira linhas em branco do começo e do fim (vêm do Word ou da colagem) e junta várias seguidas numa só
+const vazio = n => n.nodeName === 'BR' || (n.nodeType === 3 && !n.data.replace(/ /g, ' ').trim())
+  || (/^(P|DIV)$/.test(n.nodeName) && !n.textContent.replace(/ /g, ' ').trim() && !n.querySelector('img, span.f'));
+function aparar(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const c = t.content;
+  const pontas = el => {
+    while (el.firstChild && vazio(el.firstChild)) el.firstChild.remove();
+    while (el.lastChild && vazio(el.lastChild)) el.lastChild.remove();
+  };
+  pontas(c);
+  c.querySelectorAll('p, div').forEach(pontas); // "texto<br><br>" dentro do parágrafo
+  let antes = false;
+  [...c.childNodes].forEach(n => {
+    if (n.nodeType === 3 && !n.data.trim()) return;
+    const v = vazio(n);
+    if (v && antes) n.remove();
+    antes = v;
+  });
+  return t.innerHTML;
+}
+const limpo = h => aparar(sanitizar(h || ''));
 export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
 
@@ -43,17 +66,17 @@ function cabecalho(c, titulo, gabarito, comCartao, versao) {
 function questaoHtml(item, n, gabarito) {
   const q = item.q;
   const pts = item.pts ? ` <span class="pts">(${rotPts(item.pts)})</span>` : '';
-  let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${sanitizar(q.enunciado)}</div>`;
+  let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${limpo(q.enunciado)}</div>`;
   if (q.tipo === 'objetiva') {
     if ((q.alternativas || []).every(semConteudo)) return h + '</section>'; // todas vazias = alternativas na imagem
     h += '<ol class="alts">' + LETRAS.map((L, i) => {
       const alt = q.alternativas?.[i];
       if (!alt && i >= 4 && !q.alternativas?.[4]) return '';
       const certa = gabarito && q.correta === L;
-      return `<li class="${certa ? 'certa' : ''}"><span class="letra">${certa ? '●' : L + ')'}</span><div>${sanitizar(alt || '')}</div></li>`;
+      return `<li class="${certa ? 'certa' : ''}"><span class="letra">${certa ? '●' : L + ')'}</span><div>${limpo(alt)}</div></li>`;
     }).join('') + '</ol>';
   } else if (gabarito) {
-    h += `<div class="esperada"><b>Resposta esperada:</b> ${sanitizar(q.esperada || '') || '<i>(não informada)</i>'}</div>`;
+    h += `<div class="esperada"><b>Resposta esperada:</b> ${limpo(q.esperada) || '<i>(não informada)</i>'}</div>`;
   } else {
     const n = Math.min(40, Math.max(1, +q.linhas || 6));
     h += q.espaco === 'quadro' ? `<div class="quadro" style="height:${n * 8}mm"></div>` // mesma altura das linhas (8 mm cada)
