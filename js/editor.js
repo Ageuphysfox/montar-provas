@@ -48,6 +48,8 @@ function posicaoNoPonto(x, y) {
   const r = document.createRange(); r.setStart(c.offsetNode, c.offset); return r;
 }
 
+let imagemArrastada = null; // imagem sendo arrastada dentro de algum editor da página
+
 // Janela "Recortar ou girar": arrasta para marcar a parte que fica; devolve a nova imagem (ou null)
 let dlgImagem;
 export function editarImagem(src) {
@@ -260,7 +262,21 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
     if (h) { guardar(); inserirHtml(await comprimirImagensDoHtml(sanitizar(h))); return; }
     document.execCommand('insertText', false, cd.getData('text/plain'));
   });
+  // arrastar: imagem do próprio editor é MOVIDA (o Chrome manda junto uma cópia como arquivo, que duplicava);
+  // só um arquivo vindo de fora vira imagem nova
+  area.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') imagemArrastada = e.target; });
+  area.addEventListener('dragend', () => { imagemArrastada = null; });
   area.addEventListener('drop', async e => {
+    if (imagemArrastada) {
+      e.preventDefault();
+      const img = imagemArrastada;
+      imagemArrastada = null;
+      const r = posicaoNoPonto(e.clientX, e.clientY);
+      if (r && area.contains(r.startContainer) && !img.contains(r.startContainer)) r.insertNode(img);
+      prontas();
+      escolher(img);
+      return;
+    }
     const img = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
     if (!img) return;
     e.preventDefault();
