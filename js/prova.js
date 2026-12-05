@@ -77,11 +77,22 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '' } = {})
       obj.map((it, i) => `<td><b>${i + 1}</b> ${esc(it.q.correta || '—')}</td>`).join('') + '</tr></table>';
   } else {
     if (c.instrucoes !== '') h += `<p class="instrucoes"><b>Instruções:</b> ${esc(c.instrucoes || INSTRUCOES_PADRAO)}</p>`;
-    if (img) h += `<div class="cartao"><img src="${img}" alt="Cartão-resposta com ${obj.length} questões" style="width:${(CARD.W + 14).toFixed(1)}mm"></div>`;
   }
+  // cartão-resposta: no início (padrão), no fim ou sozinho numa folha separada (para destacar)
+  const pos = gabarito || !img ? '' : prova.cartao || 'inicio';
+  const cartao = img ? `<div class="cartao"><img src="${img}" alt="Cartão-resposta com ${obj.length} questões" style="width:${(CARD.W + 14).toFixed(1)}mm"></div>` : '';
+  if (pos === 'inicio') h += cartao;
   if (obj.length) h += `<div class="colunas">${obj.map((it, i) => questaoHtml(it, i + 1, gabarito)).join('')}</div>`;
   if (disc.length) {
     h += `<h3 class="sub">Questões discursivas</h3><div class="discursivas">${disc.map((it, i) => questaoHtml(it, obj.length + i + 1, gabarito)).join('')}</div>`;
+  }
+  if (pos === 'fim') h += cartao;
+  if (pos === 'separada') {
+    const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
+    h += `<div class="pagina-cartao"><div class="cab-cartao">
+      <div>${inst ? `<b>${inst}</b><br>` : ''}${esc(prova.titulo || 'Avaliação')}${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}</div>
+      <div><b>Turma:</b> ${esc(c.turma || '')}&emsp;<b>Data:</b> ${c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</div>
+    </div>${cartao}</div>`;
   }
   if (!ord.length) h += '<p class="vazia">As questões escolhidas aparecem aqui.</p>';
   folha.innerHTML = h;

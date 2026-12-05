@@ -422,6 +422,7 @@ function carregarCamposProva() {
   $('p-titulo').value = provaAtual.titulo || '';
   document.querySelectorAll('[data-cab]').forEach(i => { i.value = provaAtual.cabecalho[i.dataset.cab] ?? ''; });
   marcarGrupo('#letra [data-letra]', 'letra', provaAtual.letra);
+  marcarGrupo('#cartao-pos [data-cartao]', 'cartao', provaAtual.cartao || 'inicio');
   provaAtual.versoes ||= novasVersoes();
   mostrarVersoes();
   $('titulo-montar').textContent = provaAtual.id ? 'Editar prova' : 'Nova prova';
@@ -440,6 +441,7 @@ document.querySelectorAll('[data-cab]').forEach(i => i.addEventListener('input',
     }), 1200);
   }
 }));
+$('cartao-pos').onclick = e => { const b = e.target.closest('[data-cartao]'); if (b) { provaAtual.cartao = b.dataset.cartao; marcarGrupo('#cartao-pos [data-cartao]', 'cartao', b.dataset.cartao); mudouProva(); } };
 $('letra').onclick = e => { const b = e.target.closest('[data-letra]'); if (b) { provaAtual.letra = b.dataset.letra; marcarGrupo('#letra [data-letra]', 'letra', b.dataset.letra); mudouProva(); } };
 
 function mudouProva() { guardarRascunho(); atualizarPrevia(); }
