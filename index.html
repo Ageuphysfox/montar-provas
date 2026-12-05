@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montar Provas</title>
+<meta name="description" content="Monte provas bonitas com suas questões: imagens, fórmulas, cartão-resposta e gabarito. Para professores do IFTO.">
+<meta name="theme-color" content="#e8eeeb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%231b2a33' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%231f7a4a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/mathlive/mathlive-static.css">
+<link rel="stylesheet" href="vendor/mathlive/mathlive-fonts.css">
+<link rel="stylesheet" href="css/prova.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="vendor/jszip.min.js" defer></script>
+<script src="vendor/cartao/omr.js" defer></script>
+<script src="vendor/cartao/card.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="7.5" fill="#1f7a4a"/></symbol>
+</svg>
+
+<!-- ============ entrada ============ -->
+<section id="tela-entrada" class="entrada" hidden>
+  <div>
+    <div class="marca"><svg class="logo"><use href="#logo"/></svg>Montar Provas</div>
+    <h1>Suas questões viram prova pronta para imprimir.</h1>
+    <p class="lead">Guarde questões com imagens e fórmulas, escolha quais entram e baixe a prova com cabeçalho, cartão-resposta e gabarito.</p>
+    <button class="bt principal" id="bt-entrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.1z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></svg>
+      Entrar com o e-mail do IFTO</button>
+    <p class="nota" id="nota-entrada">Use sua conta @ifto.edu.br. Suas questões ficam guardadas e aparecem em qualquer computador ou celular.</p>
+  </div>
+  <div class="folha-demo" aria-hidden="true">
+    <div class="linha-cab"><b>Instituto Federal do Tocantins</b><span>Prof. Ana Souza</span></div>
+    <div class="linha-cab"><span>Física I &nbsp;|&nbsp; 1º ano</span><span><b>Valor:</b> 50 pontos</span></div>
+    <div class="q"><p><b>1.</b> Um carro percorre 100 m em 20 s. Sua velocidade média é:</p>
+      <div class="bolas"><span>A</span><span>B</span><span class="marca-certa" style="--d:.5s">C</span><span>D</span><span>E</span></div></div>
+    <div class="q"><p><b>2.</b> A unidade de força no Sistema Internacional é o:</p>
+      <div class="bolas"><span>A</span><span class="marca-certa" style="--d:1.1s">B</span><span>C</span><span>D</span><span>E</span></div></div>
+    <div class="q"><p><b>3.</b> Quando a força resultante sobre um corpo é nula, ele:</p>
+      <div class="bolas"><span>A</span><span>B</span><span>C</span><span>D</span><span class="marca-certa" style="--d:1.7s">E</span></div></div>
+  </div>
+</section>
+
+<section id="tela-config" class="entrada" hidden>
+  <div>
+    <div class="marca"><svg class="logo"><use href="#logo"/></svg>Montar Provas</div>
+    <h1>O site está sendo preparado.</h1>
+    <p class="lead">Em breve os professores do IFTO poderão entrar por aqui.</p>
+  </div>
+</section>
+
+<!-- ============ app ============ -->
+<div id="app" hidden>
+  <header class="topo">
+    <div class="topo-in">
+      <div class="marca"><svg class="logo"><use href="#logo"/></svg><span>Montar Provas</span></div>
+      <nav class="abas" role="tablist" aria-label="Seções">
+        <button role="tab" data-aba="questoes" aria-selected="true">Minhas questões</button>
+        <button role="tab" data-aba="campus" aria-selected="false">Banco do campus</button>
+        <button role="tab" data-aba="montar" aria-selected="false">Montar prova<span class="conta" id="conta-prova" hidden></span></button>
+        <button role="tab" data-aba="provas" aria-selected="false">Minhas provas</button>
+      </nav>
+      <div class="usuario"><img id="foto" alt="" hidden><span id="nome-usuario"></span><button class="bt leve pequeno" id="bt-sair">Sair</button></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- minhas questões -->
+    <section id="v-questoes" role="tabpanel">
+      <div class="cab-tela">
+        <div><h2>Minhas questões</h2><p id="resumo-questoes"></p></div>
+        <div class="acoes">
+          <button class="bt" data-importar="word">Importar do Word</button>
+          <button class="bt" data-importar="colar">Colar texto</button>
+          <button class="bt principal" id="bt-nova">Nova questão</button>
+        </div>
+      </div>
+      <div class="filtros">
+        <input type="search" id="f-busca" placeholder="Procurar nas questões" aria-label="Procurar nas questões">
+        <select id="f-disciplina" aria-label="Disciplina"></select>
+        <select id="f-serie" aria-label="Série"></select>
+        <select id="f-conteudo" aria-label="Conteúdo"></select>
+        <select id="f-nivel" aria-label="Nível">
+          <option value="">Todos os níveis</option><option value="F">Fácil</option><option value="M">Médio</option><option value="D">Difícil</option>
+        </select>
+      </div>
+      <div class="lista" id="lista-questoes"></div>
+    </section>
+
+    <!-- banco do campus -->
+    <section id="v-campus" role="tabpanel" hidden>
+      <div class="cab-tela">
+        <div><h2>Banco do campus</h2><p>Questões que os colegas compartilharam. Copie para as suas e use como quiser.</p></div>
+      </div>
+      <div class="filtros">
+        <input type="search" id="c-busca" placeholder="Procurar" aria-label="Procurar no banco do campus">
+        <select id="c-disciplina" aria-label="Disciplina"></select>
+        <select id="c-nivel" aria-label="Nível">
+          <option value="">Todos os níveis</option><option value="F">Fácil</option><option value="M">Médio</option><option value="D">Difícil</option>
+        </select>
+      </div>
+      <div class="lista" id="lista-campus"></div>
+    </section>
+
+    <!-- montar prova -->
+    <section id="v-montar" role="tabpanel" hidden>
+      <div class="cab-tela">
+        <div><h2 id="titulo-montar">Nova prova</h2><p>Preencha o cabeçalho, escolha as questões e imprima.</p></div>
+        <div class="acoes">
+          <button class="bt leve" id="bt-limpar-prova">Começar outra</button>
+          <button class="bt" id="bt-salvar-prova">Salvar prova</button>
+        </div>
+      </div>
+      <div class="montar">
+        <div>
+          <section class="passo">
+            <h3><span class="bolinha cheia">1</span>Cabeçalho</h3>
+            <div class="grade-cab" id="campos-cabecalho">
+              <label class="campo c6"><span>Título da prova</span><input type="text" id="p-titulo" placeholder="Avaliação: Força de Atrito e Energia"></label>
+              <label class="campo c4"><span>Instituição</span><input type="text" data-cab="instituicao"></label>
+              <label class="campo c2"><span>Campus</span><input type="text" data-cab="campus"></label>
+              <label class="campo c3"><span>Professor(a)</span><input type="text" data-cab="professor"></label>
+              <label class="campo c3"><span>Disciplina</span><input type="text" data-cab="disciplina" list="dl-disciplinas"></label>
+              <label class="campo c4"><span>Série ou curso</span><input type="text" data-cab="serie" list="dl-series" placeholder="1º Ano Técnico Integrado"></label>
+              <label class="campo c2"><span>Etapa</span><input type="text" data-cab="etapa" placeholder="4º Bimestre"></label>
+              <label class="campo c2"><span>Turma</span><input type="text" data-cab="turma"></label>
+              <label class="campo c2"><span>Data</span><input type="date" data-cab="data"></label>
+              <label class="campo c2"><span>Valor total</span><input type="number" data-cab="valor" min="0" step="0.5" placeholder="50"></label>
+              <label class="campo c6"><span>Instruções (apague para não mostrar)</span><textarea data-cab="instrucoes" rows="3" style="min-height:5em"></textarea></label>
+            </div>
+            <p class="ajuda" style="margin-top:.6rem">Instituição, campus e professor ficam guardados para a próxima prova.</p>
+          </section>
+
+          <section class="passo">
+            <h3><span class="bolinha cheia">2</span>Questões</h3>
+            <p class="ajuda" id="ajuda-itens">Toque em <b>Pôr na prova</b> nas suas questões ou sorteie abaixo.</p>
+            <ul class="itens" id="itens-prova"></ul>
+            <div class="total" id="total-pontos" hidden></div>
+            <div class="acoes" style="margin-top:.8rem">
+              <button class="bt pequeno" id="bt-dividir">Dividir o valor igualmente</button>
+              <button class="bt pequeno leve" data-ir="questoes">Escolher nas minhas questões</button>
+            </div>
+            <details style="margin-top:1rem">
+              <summary style="cursor:pointer;font-weight:600">Sortear questões</summary>
+              <div class="grade-campos" style="margin-top:.8rem">
+                <label class="campo"><span>Disciplina</span><select id="s-disciplina"></select></label>
+                <label class="campo"><span>Conteúdo</span><select id="s-conteudo"></select></label>
+              </div>
+              <div class="sorteio" style="margin-top:.8rem">
+                <label class="campo"><span><span class="bolinha F">F</span>Fáceis</span><input type="number" min="0" value="0" id="s-F"></label>
+                <label class="campo"><span><span class="bolinha M">M</span>Médias</span><input type="number" min="0" value="0" id="s-M"></label>
+                <label class="campo"><span><span class="bolinha D">D</span>Difíceis</span><input type="number" min="0" value="0" id="s-D"></label>
+              </div>
+              <button class="bt pequeno" id="bt-sortear" style="margin-top:.8rem">Sortear e pôr na prova</button>
+            </details>
+          </section>
+
+          <section class="passo">
+            <h3><span class="bolinha cheia">3</span>Imprimir</h3>
+            <fieldset>
+              <legend>Tamanho da letra</legend>
+              <div class="segmentado" id="letra">
+                <button type="button" data-letra="normal" aria-pressed="true">Normal</button>
+                <button type="button" data-letra="grande" aria-pressed="false">Grande</button>
+                <button type="button" data-letra="ampliada" aria-pressed="false">Ampliada (20 pt)</button>
+              </div>
+            </fieldset>
+            <div class="acoes" style="margin-top:1rem">
+              <button class="bt principal" id="bt-imprimir">Baixar PDF da prova</button>
+              <button class="bt" id="bt-gabarito">Baixar gabarito</button>
+            </div>
+            <p class="ajuda" style="margin-top:.6rem">Na janela de impressão, escolha <b>Salvar como PDF</b> ou mande direto para a impressora.</p>
+            <div class="acoes" style="margin-top:1rem;padding-top:1rem;border-top:1px dashed var(--linha)">
+              <button class="bt" id="bt-corretor">Mandar para o Corretor</button>
+              <button class="bt leve pequeno" id="bt-arquivo-corretor">Arquivo para o app Android</button>
+            </div>
+            <p class="ajuda" style="margin-top:.6rem">O gabarito das objetivas vai para o <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. No app Android, use o arquivo em <b>Restaurar cópia</b>.</p>
+          </section>
+        </div>
+        <div class="previa-col">
+          <div class="barra-previa"><span>Prévia da prova</span><span id="paginas-info"></span></div>
+          <div class="previa" id="previa"><div class="escala" id="previa-escala"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- minhas provas -->
+    <section id="v-provas" role="tabpanel" hidden>
+      <div class="cab-tela"><div><h2>Minhas provas</h2><p>Provas que você salvou. Abra para imprimir de novo ou fazer outra parecida.</p></div></div>
+      <div class="provas" id="lista-provas"></div>
+    </section>
+  </main>
+</div>
+
+<datalist id="dl-disciplinas"></datalist>
+<datalist id="dl-series"></datalist>
+<datalist id="dl-conteudos"></datalist>
+
+<!-- ============ janela: questão ============ -->
+<dialog id="dlg-questao" aria-labelledby="dq-titulo">
+  <form method="dialog" id="form-questao">
+    <div class="dlg-cab"><h2 id="dq-titulo">Nova questão</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <div class="dlg-corpo">
+      <fieldset>
+        <legend>Tipo</legend>
+        <div class="segmentado" id="q-tipo">
+          <button type="button" data-tipo="objetiva" aria-pressed="true">Múltipla escolha (A–E)</button>
+          <button type="button" data-tipo="discursiva" aria-pressed="false">Discursiva</button>
+        </div>
+      </fieldset>
+      <fieldset><legend>Enunciado</legend><div id="q-enunciado"></div></fieldset>
+      <fieldset id="q-bloco-alts">
+        <legend>Alternativas: toque na bolinha da certa</legend>
+        <div id="q-alts"></div>
+      </fieldset>
+      <div id="q-bloco-disc" hidden class="grade-campos" style="grid-template-columns:160px 1fr">
+        <label class="campo"><span>Linhas para responder</span><input type="number" id="q-linhas" min="1" max="40" value="6"></label>
+        <fieldset><legend>Resposta esperada (sai no gabarito)</legend><div id="q-esperada"></div></fieldset>
+      </div>
+      <div class="grade-campos">
+        <label class="campo"><span>Disciplina</span><input type="text" id="q-disciplina" list="dl-disciplinas" required></label>
+        <label class="campo"><span>Série</span><input type="text" id="q-serie" list="dl-series"></label>
+        <label class="campo"><span>Conteúdo</span><input type="text" id="q-conteudo" list="dl-conteudos" placeholder="Ex.: Atrito"></label>
+      </div>
+      <fieldset>
+        <legend>Nível</legend>
+        <div class="escolha-bolinhas" id="q-nivel">
+          <button type="button" data-nivel="F" aria-pressed="false"><span class="bolinha F">F</span>Fácil</button>
+          <button type="button" data-nivel="M" aria-pressed="false"><span class="bolinha M">M</span>Médio</button>
+          <button type="button" data-nivel="D" aria-pressed="false"><span class="bolinha D">D</span>Difícil</button>
+        </div>
+      </fieldset>
+      <label style="display:flex;gap:.6rem;align-items:center;font-weight:600"><input type="checkbox" id="q-compartilhada" style="width:22px;height:22px">Compartilhar com o banco do campus</label>
+      <p class="ajuda" id="q-aviso" hidden></p>
+    </div>
+    <div class="dlg-pe">
+      <button type="button" class="bt perigo leve" id="q-apagar" hidden>Apagar questão</button>
+      <span style="flex:1"></span>
+      <button type="button" class="bt" data-fechar>Cancelar</button>
+      <button type="submit" class="bt principal" id="q-salvar">Salvar questão</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ janela: importar ============ -->
+<dialog id="dlg-importar" aria-labelledby="di-titulo">
+  <div class="dlg-cab"><h2 id="di-titulo">Importar questões</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+  <div class="dlg-corpo" id="imp-passo1">
+    <div class="segmentado" id="imp-modo">
+      <button type="button" data-modo="word" aria-pressed="true">Arquivo do Word (.docx)</button>
+      <button type="button" data-modo="colar" aria-pressed="false">Colar texto</button>
+    </div>
+    <div id="imp-word">
+      <label class="zona" id="zona"><strong>Escolha ou arraste o arquivo do Word</strong><span>Fórmulas do Word e imagens são mantidas.</span><input type="file" id="imp-arquivo" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
+    </div>
+    <div id="imp-colar" hidden>
+      <textarea id="imp-texto" placeholder="Cole aqui as questões. Exemplo:&#10;&#10;FÁCIL&#10;1) Quanto vale a aceleração da gravidade?&#10;a) 8 m/s²  b) 9,8 m/s²  c) 12 m/s²  d) 15 m/s²  e) 20 m/s²&#10;Resposta: B"></textarea>
+    </div>
+    <details>
+      <summary style="cursor:pointer;font-weight:600">Como organizar a lista para o site entender</summary>
+      <ul class="ajuda">
+        <li>Numere as questões: <b>1)</b>, <b>2.</b>, <b>Questão 3</b> ou a lista numerada do Word.</li>
+        <li>Alternativas com <b>a)</b> a <b>e)</b>, uma por linha ou na mesma linha.</li>
+        <li>Títulos <b>FÁCIL</b>, <b>MÉDIO</b> e <b>DIFÍCIL</b> marcam o nível das questões abaixo deles.</li>
+        <li>Resposta: escreva <b>Resposta: C</b> na questão ou um <b>Gabarito</b> no final (1-C, 2-A...).</li>
+        <li>Questão sem alternativas vira discursiva.</li>
+      </ul>
+    </details>
+    <div class="grade-campos">
+      <label class="campo"><span>Disciplina de todas</span><input type="text" id="imp-disciplina" list="dl-disciplinas"></label>
+      <label class="campo"><span>Série</span><input type="text" id="imp-serie" list="dl-series"></label>
+      <label class="campo"><span>Conteúdo</span><input type="text" id="imp-conteudo" list="dl-conteudos"></label>
+    </div>
+  </div>
+  <div class="dlg-corpo conferir" id="imp-passo2" hidden></div>
+  <div class="dlg-pe">
+    <button type="button" class="bt leve" id="imp-voltar" hidden>Voltar</button>
+    <span style="flex:1"></span>
+    <button type="button" class="bt" data-fechar>Cancelar</button>
+    <button type="button" class="bt principal" id="imp-ler">Ler questões</button>
+    <button type="button" class="bt principal" id="imp-salvar" hidden>Salvar questões</button>
+  </div>
+</dialog>
+
+<!-- ============ janela: fórmula ============ -->
+<dialog id="dlg-formula" aria-labelledby="df-titulo" style="width:min(720px,96vw)">
+  <div class="dlg-cab"><h2 id="df-titulo">Fórmula</h2></div>
+  <div class="dlg-corpo">
+    <math-field aria-label="Fórmula"></math-field>
+    <p class="ajuda">Use o teclado de botões para frações, raízes, potências e letras gregas. Também dá para digitar: <b>/</b> faz fração, <b>^</b> faz potência, <b>_</b> faz índice.</p>
+  </div>
+  <div class="dlg-pe"><button type="button" class="bt" data-cancelar>Cancelar</button><button type="button" class="bt principal" data-ok>Inserir fórmula</button></div>
+</dialog>
+
+<!-- ============ janela: confirmar ============ -->
+<dialog id="dlg-confirmar" style="width:min(460px,94vw)">
+  <div class="dlg-corpo"><p id="conf-texto" style="margin:0;font-size:1.05rem"></p></div>
+  <div class="dlg-pe"><button type="button" class="bt" data-nao>Cancelar</button><button type="button" class="bt principal" data-sim>Confirmar</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="impressao"></div>
+</body>
+</html>

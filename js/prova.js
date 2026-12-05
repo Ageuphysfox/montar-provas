@@ -1,0 +1,97 @@
+// Página A4 da prova e do gabarito, no visual das provas em LaTeX do IFTO Gurupi:
+// cabeçalho em tabela, instruções, cartão-resposta, questões em 2 colunas, alternativas A–E.
+import { sanitizar } from './esquema.js';
+import { desenharFormulas } from './formula.js';
+
+const LETRAS = ['A', 'B', 'C', 'D', 'E'];
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
+
+export const INSTRUCOES_PADRAO = 'Responda no cartão, com caneta azul ou preta, pintando toda a bolinha de uma só alternativa por questão. Questão com duas marcas ou rasurada será anulada. Não rabisque os quadrados pretos.';
+
+// itens: [{ q: questão (objeto completo), pts }] na ordem escolhida; objetivas vêm primeiro na folha
+export function ordenarItens(itens) {
+  return [...itens.filter(i => i.q.tipo === 'objetiva'), ...itens.filter(i => i.q.tipo !== 'objetiva')];
+}
+
+let cacheCartao = {};
+function imagemCartao(n) {
+  if (typeof paintCard !== 'function' || n < 1 || n > 40) return null;
+  if (!cacheCartao[n]) {
+    const c = document.createElement('canvas');
+    paintCard(c, n, 300 / 25.4); // 300 dpi
+    cacheCartao[n] = c.toDataURL('image/png');
+  }
+  return cacheCartao[n];
+}
+
+function cabecalho(c, titulo, gabarito, comCartao) {
+  const linha = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
+  const curso = [c.disciplina, c.serie, c.etapa].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ');
+  const data = c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : '&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
+  return `<table class="cab">
+    ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
+    ${linha(curso || '&nbsp;', `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} <span class="campo"><b>Nota:</b></span>`)}
+    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>`, `<b>Turma:</b> ${esc(c.turma || '')}<span class="campo"><b>Data:</b> ${data}</span>`)}
+    ${!comCartao ? `<tr><td colspan="2"><b>Nome:</b></td></tr>` : ''}
+  </table>`;
+}
+
+function questaoHtml(item, n, gabarito) {
+  const q = item.q;
+  const pts = item.pts ? ` <span class="pts">(${rotPts(item.pts)})</span>` : '';
+  let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${sanitizar(q.enunciado)}</div>`;
+  if (q.tipo === 'objetiva') {
+    h += '<ol class="alts">' + LETRAS.map((L, i) => {
+      const alt = q.alternativas?.[i];
+      if (!alt && i >= 4 && !q.alternativas?.[4]) return '';
+      const certa = gabarito && q.correta === L;
+      return `<li class="${certa ? 'certa' : ''}"><span class="letra">${certa ? '●' : L + ')'}</span><div>${sanitizar(alt || '')}</div></li>`;
+    }).join('') + '</ol>';
+  } else if (gabarito) {
+    h += `<div class="esperada"><b>Resposta esperada:</b> ${sanitizar(q.esperada || '') || '<i>(não informada)</i>'}</div>`;
+  } else {
+    h += `<div class="pauta">${'<div></div>'.repeat(Math.min(40, Math.max(1, +q.linhas || 6)))}</div>`;
+  }
+  return h + '</section>';
+}
+
+// prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }
+export function folhaProva(prova, itens, { gabarito = false } = {}) {
+  const c = prova.cabecalho || {};
+  const ord = ordenarItens(itens);
+  const obj = ord.filter(i => i.q.tipo === 'objetiva');
+  const disc = ord.filter(i => i.q.tipo !== 'objetiva');
+  const folha = document.createElement('article');
+  folha.className = `folha letra-${prova.letra || 'normal'}`;
+  const img = !gabarito && obj.length ? imagemCartao(obj.length) : null;
+  let h = cabecalho(c, prova.titulo, gabarito, !!img);
+  if (gabarito) {
+    h += '<h3 class="sub">Respostas das objetivas</h3><table class="grade-gab"><tr>' +
+      obj.map((it, i) => `<td><b>${i + 1}</b> ${esc(it.q.correta || '—')}</td>`).join('') + '</tr></table>';
+  } else {
+    if (c.instrucoes !== '') h += `<p class="instrucoes"><b>Instruções:</b> ${esc(c.instrucoes || INSTRUCOES_PADRAO)}</p>`;
+    if (img) h += `<div class="cartao"><img src="${img}" alt="Cartão-resposta com ${obj.length} questões" style="width:${(CARD.W + 14).toFixed(1)}mm"></div>`;
+  }
+  if (obj.length) h += `<div class="colunas">${obj.map((it, i) => questaoHtml(it, i + 1, gabarito)).join('')}</div>`;
+  if (disc.length) {
+    h += `<h3 class="sub">Questões discursivas</h3><div class="discursivas">${disc.map((it, i) => questaoHtml(it, obj.length + i + 1, gabarito)).join('')}</div>`;
+  }
+  if (!ord.length) h += '<p class="vazia">As questões escolhidas aparecem aqui.</p>';
+  folha.innerHTML = h;
+  desenharFormulas(folha);
+  return folha;
+}
+
+// imprime só a folha (o resto da página some na impressão)
+export function imprimir(folha, titulo) {
+  const alvo = document.getElementById('impressao');
+  alvo.replaceChildren(folha);
+  const antes = document.title;
+  document.title = titulo; // vira o nome sugerido do PDF
+  const fim = () => { document.title = antes; alvo.replaceChildren(); removeEventListener('afterprint', fim); };
+  addEventListener('afterprint', fim);
+  setTimeout(() => print(), 50);
+}

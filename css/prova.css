@@ -1,0 +1,64 @@
+/* Folha da prova: A4, Computer Modern (a fonte do LaTeX), cabeçalho em tabela, 2 colunas. */
+@font-face { font-family: 'CMU Serif'; src: url('../vendor/cmu/cmunrm.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'CMU Serif'; src: url('../vendor/cmu/cmunbx.woff') format('woff'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'CMU Serif'; src: url('../vendor/cmu/cmunti.woff') format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'CMU Serif'; src: url('../vendor/cmu/cmunbi.woff') format('woff'); font-weight: 700; font-style: italic; font-display: swap; }
+
+.folha {
+  --t: 11pt;
+  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 14mm 15mm 16mm;
+  background: #fff; color: #000;
+  font: var(--t)/1.38 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif;
+  hyphens: auto; -webkit-hyphens: auto;
+}
+.folha.letra-grande { --t: 13pt; }
+.folha.letra-ampliada { --t: 20pt; }
+.folha p { margin: 0 0 .35em; }
+.folha img { max-width: 100%; height: auto; display: block; margin: .3em auto; }
+.folha ul, .folha ol:not(.alts) { margin: .2em 0 .4em; padding-left: 1.4em; }
+.folha .ML__latex { font-size: 1.02em; }
+
+.cab { width: 100%; border-collapse: collapse; font-size: .92em; table-layout: fixed; }
+.cab td { border: .6pt solid #000; padding: 1.2mm 2mm; vertical-align: middle; }
+.cab td:first-child { width: 66%; }
+.cab .campo { margin-left: 1.5em; }
+.cab tr:last-child td { height: 7mm; vertical-align: top; }
+
+.instrucoes { font-size: .84em; margin: 2.2mm 0 0 !important; text-align: justify; }
+.cartao { display: flex; justify-content: center; margin: 2mm 0 1mm; }
+.cartao img { margin: 0; }
+
+.colunas { column-count: 2; column-gap: 7mm; column-rule: .4pt solid #999; margin-top: 3mm; }
+.letra-ampliada .colunas { column-count: 1; }
+.questao { break-inside: avoid; page-break-inside: avoid; margin: 0 0 4.2mm; }
+.enunciado { text-align: justify; }
+.enunciado > p:first-of-type { display: inline; }
+.num { font-weight: 700; margin-right: .35em; }
+.pts { font-size: .86em; margin-right: .3em; }
+.enunciado .pts + p, .enunciado .num + p { display: inline; }
+
+.alts { list-style: none; margin: 1.4mm 0 0; padding: 0; }
+.alts li { display: grid; grid-template-columns: 1.9em 1fr; align-items: baseline; margin: .55mm 0; }
+.alts li > div > p { margin: 0; }
+.alts .letra { font-weight: 700; }
+.alts li.certa { font-weight: 700; }
+.alts li.certa .letra { font-size: 1.15em; }
+
+.sub { font: 700 1em 'CMU Serif', serif; margin: 4mm 0 2mm; border-bottom: .6pt solid #000; padding-bottom: 1mm; break-after: avoid; }
+.discursivas .questao { margin-bottom: 5mm; }
+.pauta { margin-top: 1.5mm; }
+.pauta > div { height: 8mm; border-bottom: .5pt solid #777; }
+.esperada { margin-top: 1.5mm; font-size: .95em; }
+.grade-gab { border-collapse: collapse; margin: 1mm 0 3mm; }
+.grade-gab tr { display: flex; flex-wrap: wrap; gap: 0; }
+.grade-gab td { border: .6pt solid #000; padding: 1mm 2.4mm; min-width: 12mm; }
+.vazia { margin-top: 18mm; text-align: center; color: #888; font-style: italic; }
+
+@page { size: A4; margin: 13mm 14mm 15mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body > *:not(#impressao) { display: none !important; }
+  #impressao { display: block !important; }
+  #impressao .folha { width: auto; min-height: 0; padding: 0; }
+}
+#impressao { display: none; }
