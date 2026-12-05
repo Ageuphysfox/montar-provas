@@ -2,7 +2,7 @@
 // Cada folha é dividida em páginas A4 (paginas.js, fora da tela); cada página vira uma imagem
 // em alta resolução e entra numa página A4 do PDF. Assim o PDF sai igual à prévia, sem cabeçalho/rodapé do navegador.
 
-import { PAGINA, paginarFolha } from './paginas.js';
+import { PAGINA, paginarProva } from './paginas.js';
 
 const VENDOR = new URL('../vendor/pdf/', import.meta.url);
 const { largura: L, altura: A } = PAGINA;
@@ -21,7 +21,6 @@ function carregarLibs() {
   return carregando;
 }
 
-const imagensProntas = el => Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
 
 // @font-face das famílias usadas na folha, com a fonte embutida (data URL). Só lê as folhas de estilo do próprio site:
 // a do Google Fonts (letra da tela, não da prova) é de outro domínio e o navegador não deixa ler.
@@ -48,7 +47,9 @@ async function fontesUsadas(el) {
   return (await Promise.all(regras)).filter(Boolean).join('\n');
 }
 
-export async function baixarPdf(folhas, nome, progresso = () => {}) {
+// criar: função (ou lista, uma por versão) que faz a folha: criar(pt) → folha (pt 0 = letra padrão)
+// opcoes: { letra, ajustar } — ajustar diminui a letra se isso poupar folha (paginas.js)
+export async function baixarPdf(criar, nome, progresso = () => {}, opcoes = {}) {
   progresso('Preparando…');
   await carregarLibs();
   const { toCanvas } = window.htmlToImage;
@@ -59,13 +60,8 @@ export async function baixarPdf(folhas, nome, progresso = () => {}) {
   palco.setAttribute('aria-hidden', 'true');
   document.body.append(palco);
   try {
-    // 1) folhas na tela (fora da vista) para carregar fontes e imagens; 2) cada uma vira páginas A4
-    const lista = [].concat(folhas);
-    const provisorias = lista.map(f => { const w = document.createElement('div'); w.className = 'pagina-pdf'; w.append(f); palco.append(w); return w; });
-    await document.fonts.ready;
-    await imagensProntas(palco);
-    const paginas = lista.flatMap(f => paginarFolha(palco, f));
-    provisorias.forEach(w => w.remove());
+    const paginas = [];
+    for (const c of [].concat(criar)) paginas.push(...(await paginarProva(palco, c, opcoes)).paginas);
     const fontes = await fontesUsadas(palco);
 
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });

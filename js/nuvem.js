@@ -90,7 +90,7 @@ export async function minhasProvas() {
     .sort((a, b) => b.atualizado - a.atualizado);
 }
 export async function salvarProva(p) {
-  const dados = { titulo: p.titulo || 'Prova', cabecalho: p.cabecalho || {}, itens: p.itens || [], letra: p.letra || 'normal', versoes: p.versoes || null, cartao: p.cartao || 'inicio', dono: eu().uid, atualizado: Date.now() };
+  const dados = { titulo: p.titulo || 'Prova', cabecalho: p.cabecalho || {}, itens: p.itens || [], letra: p.letra || 'normal', versoes: p.versoes || null, cartao: p.cartao || 'inicio', ajustar: !!p.ajustar, dono: eu().uid, atualizado: Date.now() };
   if (p.id) { await F.setDoc(F.doc(db, 'provas', p.id), { ...dados, criado: p.criado || Date.now() }); return p.id; }
   return (await F.addDoc(F.collection(db, 'provas'), { ...dados, criado: Date.now() })).id;
 }

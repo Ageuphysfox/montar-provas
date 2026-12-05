@@ -62,14 +62,16 @@ function questaoHtml(item, n, gabarito) {
   return h + '</section>';
 }
 
-// prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }
-export function folhaProva(prova, itens, { gabarito = false, versao = '' } = {}) {
+// prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }; tamanho: letra em pt no lugar da padrão
+export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanho = 0, compacta = false } = {}) {
   const c = prova.cabecalho || {};
   const ord = ordenarItens(itens);
   const obj = ord.filter(i => i.q.tipo === 'objetiva');
   const disc = ord.filter(i => i.q.tipo !== 'objetiva');
   const folha = document.createElement('article');
   folha.className = `folha letra-${prova.letra || 'normal'}`;
+  if (compacta) folha.classList.add('compacta'); // espaços menores (paginas.js, para caber em menos folhas)
+  if (tamanho) folha.style.setProperty('--t', tamanho + 'pt'); // letra diminuída para caber em menos folhas (paginas.js)
   const img = !gabarito && obj.length ? imagemCartao(obj.length) : null;
   let h = cabecalho(c, prova.titulo, gabarito, !!img, versao);
   if (gabarito) {

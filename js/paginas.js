@@ -53,9 +53,10 @@ function trecho(el, desde) {
 }
 
 class Fluxo {
-  constructor(palco, classe) {
+  constructor(palco, classe, estilo) {
     this.palco = palco;
     this.classe = classe;
+    this.estilo = estilo;  // ex.: --t (letra diminuída)
     this.paginas = [];
     this.novaPagina();
   }
@@ -65,6 +66,7 @@ class Fluxo {
     pg.lang = document.documentElement.lang || 'pt-BR'; // a cópia que vira imagem hifeniza igual à medida aqui
     this.folha = document.createElement('article');
     this.folha.className = this.classe;
+    this.folha.style.cssText = this.estilo;
     pg.append(this.folha);
     this.palco.append(pg);
     this.paginas.push(pg);
@@ -145,7 +147,7 @@ class Fluxo {
 
 // folha (de folhaProva) → páginas .pagina-pdf dentro do palco (o palco precisa estar no documento)
 export function paginarFolha(palco, folha) {
-  const f = new Fluxo(palco, folha.className);
+  const f = new Fluxo(palco, folha.className, folha.style.cssText);
   const ampliada = folha.classList.contains('letra-ampliada');
   for (const b of [...folha.children]) {
     if (b.matches('.colunas')) {
@@ -172,4 +174,49 @@ export function paginarFolha(palco, folha) {
     f.colocar(b);
   }
   return f.paginas;
+}
+
+// monta as páginas de uma folha nova: espera imagens e fontes para medir certo
+async function montar(palco, folha) {
+  const molde = document.createElement('div');
+  molde.className = 'pagina-pdf';
+  molde.append(folha);
+  palco.append(molde);
+  await Promise.all([...folha.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  await document.fonts.ready;
+  const paginas = paginarFolha(palco, folha);
+  molde.remove();
+  return paginas;
+}
+
+// letra padrão, a menor só diminuindo a letra e a menor com espaços menores (a ampliada, de baixa visão, nunca diminui)
+export const LETRA_AJUSTE = { normal: [11, 9, 8.5], grande: [13, 11, 10.5] };
+
+// criar(pt, compacta) → folha nova (pt 0 = letra padrão). Com "ajustar", procura a MAIOR letra (de 0,25 em 0,25 pt)
+// que deixa a prova com menos páginas: primeiro só diminuindo a letra; se nem a menor bastar, também com
+// espaços menores (compacta). Se nada poupa folha, fica tudo padrão. Devolve { paginas, pt, compacta }
+// (pt 0 = sem ajuste). As páginas escolhidas ficam no palco.
+export async function paginarProva(palco, criar, { letra = 'normal', ajustar = false } = {}) {
+  const padrao = await montar(palco, criar(0, false));
+  const faixa = ajustar && LETRA_AJUSTE[letra];
+  if (!faixa || padrao.length < 2) return { paginas: padrao, pt: 0, compacta: false };
+  const [cheia, menorSo, menorCompacta] = faixa;
+  const tirar = ps => ps.forEach(p => p.remove());
+  for (const compacta of [false, true]) {
+    const menor = compacta ? menorCompacta : menorSo;
+    let melhor = { paginas: await montar(palco, criar(menor, compacta)), pt: menor, compacta };
+    const alvo = melhor.paginas.length;
+    if (alvo >= padrao.length) { tirar(melhor.paginas); continue; }
+    tirar(padrao);
+    // busca binária: passos de 0,25 pt entre a menor (cabe) e a padrão
+    let lo = 0, hi = Math.round((cheia - menor) / 0.25) + (compacta ? 1 : 0);
+    while (hi - lo > 1) {
+      const meio = (lo + hi) >> 1, pt = menor + meio * 0.25;
+      const ps = await montar(palco, criar(pt, compacta));
+      if (ps.length <= alvo) { tirar(melhor.paginas); melhor = { paginas: ps, pt, compacta }; lo = meio; }
+      else { tirar(ps); hi = meio; }
+    }
+    return melhor;
+  }
+  return { paginas: padrao, pt: 0, compacta: false };
 }

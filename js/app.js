@@ -10,7 +10,7 @@ import { sortear, distribuirPontos } from './sorteio.js';
 import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
 import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
 import { baixarPdf } from './pdf.js';
-import { paginarFolha, PAGINA } from './paginas.js';
+import { paginarProva, PAGINA, LETRA_AJUSTE } from './paginas.js';
 import { gerarVersoes } from './versoes.js';
 
 const $ = id => document.getElementById(id);
@@ -426,6 +426,7 @@ function carregarCamposProva() {
   $('p-titulo').value = provaAtual.titulo || '';
   document.querySelectorAll('[data-cab]').forEach(i => { i.value = provaAtual.cabecalho[i.dataset.cab] ?? ''; });
   marcarGrupo('#letra [data-letra]', 'letra', provaAtual.letra);
+  mostrarAjuste();
   marcarGrupo('#cartao-pos [data-cartao]', 'cartao', provaAtual.cartao || 'inicio');
   provaAtual.versoes ||= novasVersoes();
   mostrarVersoes();
@@ -446,7 +447,15 @@ document.querySelectorAll('[data-cab]').forEach(i => i.addEventListener('input',
   }
 }));
 $('cartao-pos').onclick = e => { const b = e.target.closest('[data-cartao]'); if (b) { provaAtual.cartao = b.dataset.cartao; marcarGrupo('#cartao-pos [data-cartao]', 'cartao', b.dataset.cartao); mudouProva(); } };
-$('letra').onclick = e => { const b = e.target.closest('[data-letra]'); if (b) { provaAtual.letra = b.dataset.letra; marcarGrupo('#letra [data-letra]', 'letra', b.dataset.letra); mudouProva(); } };
+$('letra').onclick = e => { const b = e.target.closest('[data-letra]'); if (b) { provaAtual.letra = b.dataset.letra; marcarGrupo('#letra [data-letra]', 'letra', b.dataset.letra); mostrarAjuste(); mudouProva(); } };
+// "diminuir a letra para caber em menos folhas": não existe para a ampliada (baixa visão)
+function mostrarAjuste() {
+  const faixa = LETRA_AJUSTE[provaAtual.letra || 'normal'];
+  $('ajuste-letra').hidden = !faixa;
+  $('ajustar-letra').checked = !!provaAtual.ajustar;
+  if (faixa) { $('ajuste-menor').textContent = String(faixa[1]); $('ajuste-menor2').textContent = String(faixa[2]).replace('.', ','); }
+}
+$('ajustar-letra').onchange = () => { provaAtual.ajustar = $('ajustar-letra').checked; mudouProva(); };
 
 function mudouProva() { guardarRascunho(); atualizarPrevia(); }
 
@@ -556,27 +565,22 @@ function atualizarPrevia(agora = false) {
     const it = itensResolvidos();
     const vs = comVersoes() ? versoesDe(it) : null;
     if (vs && previaVersao >= vs.length) previaVersao = 0;
-    const folha = vs ? folhaProva(provaAtual, vs[previaVersao].itens, { versao: vs[previaVersao].letra }) : folhaProva(provaAtual, it);
+    const itensV = vs ? vs[previaVersao].itens : it;
+    const criar = (pt, compacta) => folhaProva(provaAtual, itensV, { versao: vs ? vs[previaVersao].letra : '', tamanho: pt, compacta });
     // a prévia mostra as páginas A4 do jeito que saem no PDF (mesma montagem, paginas.js), fora da escala da tela
     const palco = document.createElement('div');
     palco.className = 'palco-pdf';
-    const molde = document.createElement('div');
-    molde.className = 'pagina-pdf';
-    molde.append(folha);
-    palco.append(molde);
     document.body.append(palco);
-    await Promise.all([...folha.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
-    await document.fonts.ready;
-    if (vez !== rodadaPrevia) { palco.remove(); return; } // já pediram outra prévia
-    const paginas = paginarFolha(palco, folha);
+    const { paginas, pt, compacta } = await paginarProva(palco, criar, opcoesPaginas());
     palco.remove();
+    if (vez !== rodadaPrevia) return; // já pediram outra prévia
     alvo.replaceChildren(...paginas);
     const largura = $('previa').clientWidth - 32;
     const k = Math.min(1, largura / PAGINA.largura);
     alvo.style.transform = `scale(${k})`;
     alvo.style.height = alvo.scrollHeight * k + 'px';
     const n = paginas.length;
-    $('paginas-info').textContent = `${n} ${n === 1 ? 'página' : 'páginas'}${vs ? ' por versão' : ''}`;
+    $('paginas-info').textContent = `${n} ${n === 1 ? 'página' : 'páginas'}${vs ? ' por versão' : ''}${pt ? ` · letra ${String(pt).replace('.', ',')} pt${compacta ? ', espaços menores' : ''}` : ''}`;
   }, agora ? 0 : 250);
 }
 addEventListener('resize', () => atualizarPrevia());
@@ -595,7 +599,7 @@ async function baixar(bt, gabarito) {
   const rotulo = bt.textContent;
   bt.disabled = true;
   try {
-    await baixarPdf(folhas(it, gabarito), nomeArquivo(gabarito ? '-gabarito' : ''), t => { bt.textContent = t; });
+    await baixarPdf(fabricas(it, gabarito), nomeArquivo(gabarito ? '-gabarito' : ''), t => { bt.textContent = t; }, opcoesPaginas());
   } catch (e) {
     console.error(e);
     toast('Não deu para gerar o PDF: ' + (e.message || e));
@@ -609,9 +613,11 @@ $('bt-gabarito').onclick = () => baixar($('bt-gabarito'), true);
 // uma folha por versão (ou só uma, sem "Tipo")
 const comVersoes = () => (provaAtual.versoes?.n || 1) > 1;
 const versoesDe = it => gerarVersoes(ordenarItens(it), provaAtual.versoes);
-const folhas = (it, gabarito) => comVersoes()
-  ? versoesDe(it).map(v => folhaProva(provaAtual, v.itens, { gabarito, versao: v.letra }))
-  : folhaProva(provaAtual, it, { gabarito });
+// fábricas de folha: f(pt) monta a folha com a letra em pt (0 = padrão), para paginas.js poder diminuir a letra
+const fabricas = (it, gabarito) => comVersoes()
+  ? versoesDe(it).map(v => (pt, compacta) => folhaProva(provaAtual, v.itens, { gabarito, versao: v.letra, tamanho: pt, compacta }))
+  : [(pt, compacta) => folhaProva(provaAtual, it, { gabarito, tamanho: pt, compacta })];
+const opcoesPaginas = () => ({ letra: provaAtual.letra || 'normal', ajustar: !!provaAtual.ajustar });
 
 async function garantirSalva() {
   if (!provaAtual.id) { provaAtual.id = await nuvem.salvarProva(provaAtual); guardarRascunho(); }

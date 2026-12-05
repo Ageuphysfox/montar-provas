@@ -13,6 +13,14 @@
 }
 .folha.letra-grande { --t: 13pt; }
 .folha.letra-ampliada { --t: 20pt; }
+/* "caber em menos folhas", 2º passo: entrelinha e espaços menores */
+.folha.compacta { line-height: 1.24; }
+.folha.compacta .questao { margin-bottom: 2.6mm; }
+.folha.compacta .alts { margin-top: .8mm; }
+.folha.compacta .alts li { margin: .15mm 0; }
+.folha.compacta .instrucoes { margin-top: 1.4mm !important; }
+.folha.compacta .cab td { padding: .8mm 2mm; }
+.folha.compacta .sub { margin: 2.5mm 0 1.5mm; }
 .folha p { margin: 0 0 .35em; }
 .folha img { max-width: 100%; height: auto; display: block; margin: .3em auto; }
 .folha .questao { display: flow-root; } /* imagem "ao lado do texto" não invade a questão seguinte */
