@@ -3,8 +3,8 @@
 const MANTER = { P: 'p', BR: 'br', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', SUB: 'sub', SUP: 'sup', UL: 'ul', OL: 'ol', LI: 'li' };
 const BLOCO = new Set(['DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR']);
 const APAGAR = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'TITLE', 'META', 'LINK', 'XML', 'HEAD']);
-// tamanho (pequena/média/grande) e posição (esquerda/centro/direita/ao lado do texto) da imagem
-export const IMG_ATRIBUTOS = { 'data-tam': ['p', 'm', 'g'], 'data-pos': ['e', 'c', 'd', 'lado'] };
+// tamanho (pequena/média/grande) e posição (esquerda/centro/direita/ao lado do texto, à direita ou à esquerda) da imagem
+export const IMG_ATRIBUTOS = { 'data-tam': ['p', 'm', 'g'], 'data-pos': ['e', 'c', 'd', 'lado', 'lado-e'] };
 const IMG_OK = /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 
 function limpar(origem, destino, doc) {

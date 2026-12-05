@@ -210,6 +210,9 @@ legend { font-weight: 600; color: var(--grafite); font-size: .95em; margin-botto
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado] { float: right; width: 40%; max-width: 50%; max-height: none; margin: .15em 0 .3em .9em; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado][data-tam=p] { width: 28%; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado][data-tam=g] { width: 50%; }
+:is(.editor .area, .texto-q, .folha) img[data-pos=lado-e] { float: left; width: 40%; max-width: 50%; max-height: none; margin: .15em .9em .3em 0; }
+:is(.editor .area, .texto-q, .folha) img[data-pos=lado-e][data-tam=p] { width: 28%; }
+:is(.editor .area, .texto-q, .folha) img[data-pos=lado-e][data-tam=g] { width: 50%; }
 .editor .area p { margin: 0 0 .4em; }
 .editor .area span.f { display: inline-block; padding: 0 .15em; border-radius: 4px; cursor: pointer; }
 .editor .area span.f:hover, .editor .area span.f:focus { background: var(--verde-claro); outline: 1px dashed var(--verde); }

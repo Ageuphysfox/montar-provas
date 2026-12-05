@@ -1,9 +1,11 @@
 // Gera o PDF da prova no próprio navegador e baixa direto (sem janela de impressão).
-// Cada folha é paginada em colunas do tamanho de uma A4 (fora da tela); cada página vira uma imagem
+// Cada folha é dividida em páginas A4 (paginas.js, fora da tela); cada página vira uma imagem
 // em alta resolução e entra numa página A4 do PDF. Assim o PDF sai igual à prévia, sem cabeçalho/rodapé do navegador.
 
+import { PAGINA, paginarFolha } from './paginas.js';
+
 const VENDOR = new URL('../vendor/pdf/', import.meta.url);
-const L = 794, A = 1123;   // A4 em px CSS (96 dpi)
+const { largura: L, altura: A } = PAGINA;
 const ESCALA = 2.5;        // ~240 dpi: nítido na impressão sem deixar o arquivo enorme
 
 let carregando;
@@ -46,16 +48,6 @@ async function fontesUsadas(el) {
   return (await Promise.all(regras)).filter(Boolean).join('\n');
 }
 
-// páginas de uma folha: cada coluna do paginador é uma página
-function paginar(palco, folha) {
-  const pag = document.createElement('div');
-  pag.className = 'paginador';
-  pag.append(folha);
-  palco.append(pag);
-  const total = Math.max(1, Math.round(pag.scrollWidth / L));
-  return { pag, total };
-}
-
 export async function baixarPdf(folhas, nome, progresso = () => {}) {
   progresso('Preparando…');
   await carregarLibs();
@@ -67,28 +59,25 @@ export async function baixarPdf(folhas, nome, progresso = () => {}) {
   palco.setAttribute('aria-hidden', 'true');
   document.body.append(palco);
   try {
-    const partes = [].concat(folhas).map(f => paginar(palco, f));
+    // 1) folhas na tela (fora da vista) para carregar fontes e imagens; 2) cada uma vira páginas A4
+    const lista = [].concat(folhas);
+    const provisorias = lista.map(f => { const w = document.createElement('div'); w.className = 'pagina-pdf'; w.append(f); palco.append(w); return w; });
     await document.fonts.ready;
     await imagensProntas(palco);
+    const paginas = lista.flatMap(f => paginarFolha(palco, f));
+    provisorias.forEach(w => w.remove());
     const fontes = await fontesUsadas(palco);
-    const total = partes.reduce((s, p) => s + p.total, 0);
 
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
-    let n = 0;
-    for (const { pag, total: paginas } of partes) {
-      for (let i = 0; i < paginas; i++) {
-        progresso(`Gerando página ${++n} de ${total}…`);
-        const tela = await toCanvas(pag, {
-          width: L, height: A, pixelRatio: ESCALA, backgroundColor: '#fff', fontEmbedCSS: fontes,
-          style: { transform: `translateX(${-i * L}px)`, position: 'static', left: '0', top: '0' },
-        });
-        if (n > 1) doc.addPage('a4');
-        doc.addImage(tela.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-      }
+    for (const [i, pg] of paginas.entries()) {
+      progresso(`Gerando página ${i + 1} de ${paginas.length}…`);
+      const tela = await toCanvas(pg, { width: L, height: A, pixelRatio: ESCALA, backgroundColor: '#fff', fontEmbedCSS: fontes });
+      if (i) doc.addPage('a4');
+      doc.addImage(tela.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
     }
     progresso('Salvando…');
     doc.save(nome + '.pdf');
-    return total;
+    return paginas.length;
   } finally {
     palco.remove();
   }

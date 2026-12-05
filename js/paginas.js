@@ -1,0 +1,175 @@
+// Divide a folha da prova em páginas A4 (para o PDF), sem depender da quebra automática do navegador
+// (no Chrome, colunas dentro de colunas e imagem "ao lado do texto" saíam com coluna vazia e figura longe do texto).
+// Regras: questão curta nunca se parte (vai inteira para a próxima coluna/página); questão alta pode continuar
+// na seguinte, cortada só num ponto seguro (entre linhas, nunca no meio de figura, fórmula ou alternativa);
+// título "Questões discursivas" não fica sozinho no pé da página; colunas da última página ficam equilibradas.
+
+export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
+const MM = 96 / 25.4;
+export const UTIL = PAGINA.altura - (13 + 15) * MM;     // altura útil (margens 13 mm em cima, 15 mm embaixo)
+const ALTA = 0.4 * UTIL;   // a partir daqui a questão pode se partir
+const MIN_TRECHO = 60;     // não deixa só uma linha solta no pé da coluna
+
+const caixa = e => e.getBoundingClientRect();
+// altura ocupada na coluna (até o fim do último item, sem a margem de baixo dele)
+const usado = col => (col.lastElementChild ? caixa(col.lastElementChild).bottom - caixa(col).top : 0);
+
+// pedaços que não podem ser cortados: linhas de texto, figuras, fórmulas, alternativas, quadro, linhas de resposta
+function blocosInteiros(conteudo, base) {
+  const r = document.createRange(), lista = [];
+  const tw = document.createTreeWalker(conteudo, NodeFilter.SHOW_TEXT);
+  for (let t; (t = tw.nextNode());) {
+    if (!t.data.trim()) continue;
+    r.selectNodeContents(t);
+    for (const x of r.getClientRects()) lista.push([x.top - base, x.bottom - base]);
+  }
+  conteudo.querySelectorAll('img, .ML__latex, li, .quadro, .pauta > div, table, svg, canvas').forEach(e => {
+    const x = caixa(e);
+    if (x.height) lista.push([x.top - base, x.bottom - base]);
+  });
+  return lista;
+}
+
+// maior ponto seguro de corte entre min e max (medido do topo do item inteiro), ou null
+function pontoDeCorte(conteudo, min, max) {
+  const base = caixa(conteudo).top;
+  const blocos = blocosInteiros(conteudo, base);
+  const seguro = y => !blocos.some(([a, b]) => a < y - 0.5 && b > y + 0.5);
+  let melhor = null;
+  for (const [a, b] of blocos) for (const y of [a, b]) {
+    if (y >= min && y <= max && (melhor === null || y > melhor) && seguro(y)) melhor = y;
+  }
+  return melhor;
+}
+
+// continuação de um item já cortado: cópia deslocada para cima, mostrando a partir de "desde"
+function trecho(el, desde) {
+  const w = document.createElement('div');
+  w.className = 'trecho';
+  const c = el.cloneNode(true);
+  c.style.marginTop = -desde + 'px';
+  w.append(c);
+  return w;
+}
+
+class Fluxo {
+  constructor(palco, classe) {
+    this.palco = palco;
+    this.classe = classe;
+    this.paginas = [];
+    this.novaPagina();
+  }
+  novaPagina() {
+    const pg = document.createElement('div');
+    pg.className = 'pagina-pdf';
+    pg.lang = document.documentElement.lang || 'pt-BR'; // a cópia que vira imagem hifeniza igual à medida aqui
+    this.folha = document.createElement('article');
+    this.folha.className = this.classe;
+    pg.append(this.folha);
+    this.palco.append(pg);
+    this.paginas.push(pg);
+    this.seg = null;
+  }
+  // abre uma faixa com 1 ou 2 colunas na página atual
+  abrir(ncol, { classe = '', margem = '' } = {}) {
+    this.ncol = ncol;
+    this.classeSeg = classe;
+    this.criarSeg(margem);
+  }
+  criarSeg(margem = '') {
+    const s = document.createElement('div');
+    s.className = 'seg' + (this.ncol === 2 ? ' duo' : '') + (this.classeSeg ? ' ' + this.classeSeg : '');
+    if (margem) s.style.marginTop = margem;
+    for (let i = 0; i < this.ncol; i++) s.append(Object.assign(document.createElement('div'), { className: 'col' }));
+    this.folha.append(s);
+    this.seg = s;
+    this.ci = 0;
+  }
+  get col() { return this.seg.children[this.ci]; }
+  livre(col) { return UTIL - (caixa(col).top - caixa(this.folha).top); }
+  cabe(col) { return usado(col) <= this.livre(col) + 0.5; }
+  // próxima coluna; na última, página nova (levando junto um título que ficaria sozinho no pé)
+  avancar() {
+    const col = this.col;
+    const ult = col.lastElementChild;
+    const titulo = ult?.matches('h3.sub') && col.children.length > 1 ? ult : null;
+    titulo?.remove();
+    if (this.ci < this.ncol - 1) this.ci++;
+    else { this.novaPagina(); this.criarSeg(); }
+    if (titulo) this.col.append(titulo);
+  }
+  colocar(el) {
+    let desde = 0;
+    for (let voltas = 0; voltas < 200; voltas++) {
+      const col = this.col;
+      const no = desde ? trecho(el, desde) : el;
+      col.append(no);
+      if (this.cabe(col)) return;
+      const conteudo = desde ? no.firstChild : el;
+      const topo = caixa(no).top - caixa(col).top;
+      const espaco = this.livre(col) - topo;                   // quanto do item cabe aqui
+      const inteiro = caixa(conteudo).height;                   // altura do item todo
+      const cheia = this.livre(col) > 0.85 * UTIL && col.firstElementChild === no;  // coluna vazia no alto da página
+      const alta = inteiro > ALTA || desde > 0;
+      let y = alta ? pontoDeCorte(conteudo, desde + (cheia ? 1 : MIN_TRECHO), desde + espaco) : null;
+      if (y === null && cheia) y = desde + espaco;               // nem numa página inteira cabe: corta assim mesmo
+      if (y === null) { no.remove(); this.avancar(); continue; }
+      // corta: este pedaço fica aqui com altura fixa; o resto segue na próxima coluna
+      let pedaco = no;
+      if (!desde) { pedaco = Object.assign(document.createElement('div'), { className: 'trecho' }); no.replaceWith(pedaco); pedaco.append(no); }
+      pedaco.style.height = (y - desde) + 'px';
+      desde = y;
+      if (desde >= inteiro - 0.5) return;
+      this.avancar();
+    }
+  }
+  // na última página das colunas, reparte os itens para as duas ficarem com altura parecida
+  equilibrar() {
+    if (this.ncol !== 2) return;
+    const [c1, c2] = this.seg.children;
+    const itens = [...c1.children, ...c2.children];
+    const k0 = c1.children.length;
+    if (itens.length < 2) return;
+    const limite = this.livre(c1) + 0.5;
+    let melhor = { k: k0, h: Infinity };
+    for (let k = 1; k <= itens.length; k++) {
+      c1.replaceChildren(...itens.slice(0, k));
+      c2.replaceChildren(...itens.slice(k));
+      const a = usado(c1), b = usado(c2), h = Math.max(a, b);
+      if (a <= limite && b <= limite && h < melhor.h - 0.5) melhor = { k, h };
+    }
+    c1.replaceChildren(...itens.slice(0, melhor.k));
+    c2.replaceChildren(...itens.slice(melhor.k));
+  }
+}
+
+// folha (de folhaProva) → páginas .pagina-pdf dentro do palco (o palco precisa estar no documento)
+export function paginarFolha(palco, folha) {
+  const f = new Fluxo(palco, folha.className);
+  const ampliada = folha.classList.contains('letra-ampliada');
+  for (const b of [...folha.children]) {
+    if (b.matches('.colunas')) {
+      f.abrir(ampliada ? 1 : 2, { margem: '3mm' });
+      for (const q of [...b.children]) f.colocar(q);
+      f.equilibrar();
+      f.seg = null;
+      continue;
+    }
+    if (b.matches('.pagina-cartao')) { // cartão em folha separada: sempre numa página só dele
+      f.novaPagina();
+      f.abrir(1);
+      f.colocar(b);
+      f.seg = null;
+      continue;
+    }
+    if (!f.seg) f.abrir(1);
+    if (b.matches('.discursivas')) {
+      f.seg.classList.add('discursivas');
+      f.classeSeg = 'discursivas';
+      for (const q of [...b.children]) f.colocar(q);
+      continue;
+    }
+    f.colocar(b);
+  }
+  return f.paginas;
+}

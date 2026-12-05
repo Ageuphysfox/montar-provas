@@ -10,7 +10,7 @@ const ICONES = {
 };
 
 const TAMANHOS = [['p', 'Pequena'], ['m', 'Média'], ['g', 'Grande'], ['', 'Original']];
-const POSICOES = [['e', 'Esquerda'], ['', 'Centro'], ['d', 'Direita'], ['lado', 'Ao lado do texto']];
+const POSICOES = [['e', 'Esquerda'], ['', 'Centro'], ['d', 'Direita'], ['lado-e', 'Ao lado, à esquerda'], ['lado', 'Ao lado, à direita']];
 
 // Reduz a imagem (≤ 1000 px, ~120 KB) para caber no banco gratuito
 export async function comprimirImagem(blob, lado = 1000, alvo = 160000) {
@@ -160,6 +160,8 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
       <span class="grupo" aria-label="Posição">${POSICOES.map(([v, r]) => `<button type="button" data-pos="${v}">${r}</button>`).join('')}</span>
       <span class="grupo">
         <button type="button" data-img="recortar">Recortar ou girar</button>
+        <button type="button" data-img="subir" title="Leva a imagem para antes do parágrafo de cima">↑ Subir</button>
+        <button type="button" data-img="descer" title="Leva a imagem para depois do parágrafo de baixo">↓ Descer</button>
         <button type="button" data-img="mover">Mover</button>
         <button type="button" data-img="apagar" class="perigo">Apagar</button>
       </span>
@@ -224,6 +226,29 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
     alvo.prepend(img);
     limparVazio(b);
   };
+  // Subir/Descer: um parágrafo por vez, sem precisar acertar o lugar com o dedo
+  const comTexto = b => b && b.nodeType === 1 && !/^(UL|OL)$/.test(b.tagName) && !!b.textContent.trim();
+  const vizinho = (b, passo) => { let x = b; do { x = passo < 0 ? x.previousElementSibling : x.nextElementSibling; } while (x && !comTexto(x)); return x; };
+  const temAlgo = f => !!(f.textContent.trim() || f.querySelector('img, span.f'));
+  const algoAntes = (b, img) => { const r = document.createRange(); r.setStart(b, 0); r.setEndBefore(img); return temAlgo(r.cloneContents()); };
+  const algoDepois = (b, img) => { const r = document.createRange(); r.setStartAfter(img); r.setEnd(b, b.childNodes.length); return temAlgo(r.cloneContents()); };
+  const levar = (img, destino, inicio) => {
+    const b = blocoDe(img);
+    if (inicio) destino.prepend(img); else destino.append(img);
+    if (b !== img && b !== destino) limparVazio(b);
+  };
+  const subir = img => {
+    const b = blocoDe(img);
+    if (b !== img && algoAntes(b, img)) return levar(img, b, true);   // primeiro, para o começo do próprio parágrafo
+    const alvo = vizinho(b, -1);
+    if (alvo) levar(img, alvo, true);
+  };
+  const descer = img => {
+    const b = blocoDe(img);
+    const alvo = vizinho(b, 1);
+    if (alvo) return levar(img, alvo, true);                            // começo do parágrafo de baixo
+    if (b !== img && algoDepois(b, img)) levar(img, b, false);          // último parágrafo: vai para o fim dele
+  };
   // arrasto feito pelo editor (o do navegador fica desligado: no Chrome ele duplicava a imagem)
   let arrasto = null;
   area.addEventListener('pointerdown', e => {
@@ -275,7 +300,11 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
     if ('tam' in b.dataset) { if (b.dataset.tam) imgSel.dataset.tam = b.dataset.tam; else delete imgSel.dataset.tam; }
     else if ('pos' in b.dataset) {
       if (b.dataset.pos) imgSel.dataset.pos = b.dataset.pos; else delete imgSel.dataset.pos;
-      if (b.dataset.pos === 'lado') encostarNoTexto(imgSel);
+      if (b.dataset.pos.startsWith('lado')) encostarNoTexto(imgSel);
+    }
+    else if (b.dataset.img === 'subir' || b.dataset.img === 'descer') {
+      (b.dataset.img === 'subir' ? subir : descer)(imgSel);
+      imgSel.scrollIntoView({ block: 'nearest' });
     }
     else if (b.dataset.img === 'apagar') { imgSel.remove(); escolher(null); return; }
     else if (b.dataset.img === 'recortar') { const novo = await editarImagem(imgSel.src); if (novo) imgSel.src = novo; }

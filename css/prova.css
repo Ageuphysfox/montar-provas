@@ -64,8 +64,13 @@
 .cab-cartao { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border: .6pt solid #000; padding: 2mm 3mm; margin-bottom: 4mm; }
 @media screen { .pagina-cartao { border-top: 1.5pt dashed #9aa; margin-top: 10mm; padding-top: 10mm; } }
 
-/* PDF direto (pdf.js): a folha corre em colunas do tamanho de uma A4, fora da tela; cada coluna vira uma página */
+/* PDF direto (pdf.js + paginas.js): cada página A4 é montada fora da tela e vira imagem */
 .palco-pdf { position: fixed; left: -30000px; top: 0; pointer-events: none; }
-.paginador { width: 794px; height: 1123px; column-width: 794px; column-gap: 0; column-fill: auto; background: #fff; overflow: visible; }
-.paginador .folha { width: auto; min-height: 0; padding: 13mm 14mm 15mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.paginador .pagina-cartao { break-before: column; border-top: 0; margin-top: 0; padding-top: 0; }
+.pagina-pdf { width: 794px; height: 1123px; box-sizing: border-box; padding: 13mm 14mm 15mm; background: #fff; overflow: hidden; }
+.pagina-pdf > .folha { width: auto; min-height: 0; padding: 0; display: flow-root; }
+.pagina-pdf .duo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; align-items: start; position: relative; }
+.pagina-pdf .duo::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: .4pt solid #999; }
+.pagina-pdf .col { display: flow-root; min-width: 0; }
+.pagina-pdf .duo > .col > :last-child { margin-bottom: 0; } /* a linha entre as colunas não desce até a margem */
+.pagina-pdf .trecho { overflow: hidden; }
+.pagina-pdf .pagina-cartao { border-top: 0; margin-top: 0; padding-top: 0; }
