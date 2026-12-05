@@ -27,7 +27,7 @@ function imagemCartao(n) {
   return cacheCartao[n];
 }
 
-function cabecalho(c, titulo, gabarito, comCartao) {
+function cabecalho(c, titulo, gabarito, comCartao, versao) {
   const linha = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
   const curso = [c.disciplina, c.serie, c.etapa].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ');
@@ -35,7 +35,7 @@ function cabecalho(c, titulo, gabarito, comCartao) {
   return `<table class="cab">
     ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
     ${linha(curso || '&nbsp;', `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} <span class="campo"><b>Nota:</b></span>`)}
-    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>`, `<b>Turma:</b> ${esc(c.turma || '')}<span class="campo"><b>Data:</b> ${data}</span>`)}
+    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Turma:</b> ${esc(c.turma || '')}<span class="campo"><b>Data:</b> ${data}</span>`)}
     ${!comCartao ? `<tr><td colspan="2"><b>Nome:</b></td></tr>` : ''}
   </table>`;
 }
@@ -63,7 +63,7 @@ function questaoHtml(item, n, gabarito) {
 }
 
 // prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }
-export function folhaProva(prova, itens, { gabarito = false } = {}) {
+export function folhaProva(prova, itens, { gabarito = false, versao = '' } = {}) {
   const c = prova.cabecalho || {};
   const ord = ordenarItens(itens);
   const obj = ord.filter(i => i.q.tipo === 'objetiva');
@@ -71,7 +71,7 @@ export function folhaProva(prova, itens, { gabarito = false } = {}) {
   const folha = document.createElement('article');
   folha.className = `folha letra-${prova.letra || 'normal'}`;
   const img = !gabarito && obj.length ? imagemCartao(obj.length) : null;
-  let h = cabecalho(c, prova.titulo, gabarito, !!img);
+  let h = cabecalho(c, prova.titulo, gabarito, !!img, versao);
   if (gabarito) {
     h += '<h3 class="sub">Respostas das objetivas</h3><table class="grade-gab"><tr>' +
       obj.map((it, i) => `<td><b>${i + 1}</b> ${esc(it.q.correta || '—')}</td>`).join('') + '</tr></table>';
@@ -90,9 +90,9 @@ export function folhaProva(prova, itens, { gabarito = false } = {}) {
 }
 
 // imprime só a folha (o resto da página some na impressão)
-export function imprimir(folha, titulo) {
+export function imprimir(folhas, titulo) {
   const alvo = document.getElementById('impressao');
-  alvo.replaceChildren(folha);
+  alvo.replaceChildren(...[].concat(folhas)); // várias versões: uma depois da outra, cada uma começando em página nova
   const antes = document.title;
   document.title = titulo; // vira o nome sugerido do PDF
   const fim = () => { document.title = antes; alvo.replaceChildren(); removeEventListener('afterprint', fim); };

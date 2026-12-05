@@ -64,3 +64,7 @@
   #impressao .folha { width: auto; min-height: 0; padding: 0; }
 }
 #impressao { display: none; }
+
+/* versões: "Tipo B" em destaque no cabeçalho; no PDF, cada versão começa numa página nova */
+.cab .tipo { display: inline-block; margin-left: .6em; padding: .05em .55em; border: 1.2pt solid #000; border-radius: 1mm; font-weight: 700; font-size: 1.12em; letter-spacing: .02em; }
+#impressao .folha + .folha { break-before: page; }

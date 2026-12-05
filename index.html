@@ -164,6 +164,21 @@
           <section class="passo">
             <h3><span class="bolinha cheia">3</span>Imprimir</h3>
             <fieldset>
+              <legend>Versões da prova</legend>
+              <div class="segmentado" id="versoes-n">
+                <button type="button" data-n="1" aria-pressed="true">Só uma</button>
+                <button type="button" data-n="2" aria-pressed="false">A e B</button>
+                <button type="button" data-n="3" aria-pressed="false">A, B e C</button>
+                <button type="button" data-n="4" aria-pressed="false">A até D</button>
+              </div>
+              <div id="versoes-opcoes" hidden style="margin-top:.8rem;display:grid;gap:.5rem;justify-items:start">
+                <label class="marca-check"><input type="checkbox" id="v-questoes" checked>Embaralhar a ordem das questões</label>
+                <label class="marca-check"><input type="checkbox" id="v-alternativas" checked>Embaralhar as alternativas</label>
+                <button type="button" class="bt pequeno" id="bt-reembaralhar">Embaralhar de novo</button>
+                <p class="ajuda" style="margin:0">A versão A é a prova do jeito que você montou. As discursivas ficam no fim, na mesma ordem. Alternativas como "todas as anteriores" ou "a e b" não mudam de lugar. O PDF traz as versões uma depois da outra, e cada uma vai ao Corretor com o seu gabarito ("Tipo A", "Tipo B"...): separe as pilhas por tipo antes de corrigir.</p>
+              </div>
+            </fieldset>
+            <fieldset style="margin-top:1rem">
               <legend>Tamanho da letra</legend>
               <div class="segmentado" id="letra">
                 <button type="button" data-letra="normal" aria-pressed="true">Normal</button>
@@ -184,7 +199,7 @@
           </section>
         </div>
         <div class="previa-col">
-          <div class="barra-previa"><span>Prévia da prova</span><span id="paginas-info"></span></div>
+          <div class="barra-previa"><span>Prévia da prova</span><div class="segmentado mini" id="previa-versao" hidden></div><span id="paginas-info"></span></div>
           <div class="previa" id="previa"><div class="escala" id="previa-escala"></div></div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import { separar, textoParaBlocos } from './separar.js';
 import { sortear, distribuirPontos } from './sorteio.js';
 import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
 import { folhaProva, imprimir, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
+import { gerarVersoes } from './versoes.js';
 
 const $ = id => document.getElementById(id);
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
@@ -390,7 +391,10 @@ $('c-disciplina').addEventListener('change', buscarCampus);
 
 /* ---------- montar prova ---------- */
 function novaProva() {
-  return { id: null, titulo: '', cabecalho: { instrucoes: INSTRUCOES_PADRAO }, itens: [], letra: 'normal', criado: null };
+  return { id: null, titulo: '', cabecalho: { instrucoes: INSTRUCOES_PADRAO }, itens: [], letra: 'normal', criado: null, versoes: novasVersoes() };
+}
+function novasVersoes() {
+  return { n: 1, questoes: true, alternativas: true, semente: Math.floor(Math.random() * 2 ** 31) };
 }
 const chaveRascunho = () => 'montar-provas-rascunho-' + (eu?.uid || '');
 function guardarRascunho() { try { localStorage.setItem(chaveRascunho(), JSON.stringify(provaAtual)); } catch (e) { /* cheio */ } }
@@ -418,6 +422,8 @@ function carregarCamposProva() {
   $('p-titulo').value = provaAtual.titulo || '';
   document.querySelectorAll('[data-cab]').forEach(i => { i.value = provaAtual.cabecalho[i.dataset.cab] ?? ''; });
   marcarGrupo('#letra [data-letra]', 'letra', provaAtual.letra);
+  provaAtual.versoes ||= novasVersoes();
+  mostrarVersoes();
   $('titulo-montar').textContent = provaAtual.id ? 'Editar prova' : 'Nova prova';
 }
 let tempoPerfil;
@@ -517,13 +523,33 @@ $('bt-sortear').onclick = () => {
   if (f.length) toast(`Faltaram questões: ${f.join(', ')}. As que havia foram postas.`);
 };
 
-let tempoPrevia;
+let tempoPrevia, previaVersao = 0;
+
+/* ---------- versões ---------- */
+function mostrarVersoes() {
+  const v = provaAtual.versoes;
+  marcarGrupo('#versoes-n [data-n]', 'n', String(v.n));
+  $('versoes-opcoes').hidden = v.n < 2;
+  $('v-questoes').checked = v.questoes; $('v-alternativas').checked = v.alternativas;
+  const pv = $('previa-versao');
+  pv.hidden = v.n < 2;
+  if (previaVersao >= v.n) previaVersao = 0;
+  pv.innerHTML = ['A', 'B', 'C', 'D'].slice(0, v.n).map((L, i) => `<button type="button" data-v="${i}" aria-pressed="${i === previaVersao}">Tipo ${L}</button>`).join('');
+}
+$('versoes-n').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; provaAtual.versoes.n = +b.dataset.n; mostrarVersoes(); mudouProva(); };
+$('v-questoes').onchange = () => { provaAtual.versoes.questoes = $('v-questoes').checked; mudouProva(); };
+$('v-alternativas').onchange = () => { provaAtual.versoes.alternativas = $('v-alternativas').checked; mudouProva(); };
+$('bt-reembaralhar').onclick = () => { provaAtual.versoes.semente = Math.floor(Math.random() * 2 ** 31); mudouProva(); toast('Versões embaralhadas de novo. Imprima e mande ao Corretor outra vez.'); };
+$('previa-versao').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; previaVersao = +b.dataset.v; marcarGrupo('#previa-versao [data-v]', 'v', b.dataset.v); atualizarPrevia(true); };
 function atualizarPrevia(agora = false) {
   if ($('v-montar').hidden && !agora) return;
   clearTimeout(tempoPrevia);
   tempoPrevia = setTimeout(() => {
     const alvo = $('previa-escala');
-    const folha = folhaProva(provaAtual, itensResolvidos());
+    const it = itensResolvidos();
+    const vs = comVersoes() ? versoesDe(it) : null;
+    if (vs && previaVersao >= vs.length) previaVersao = 0;
+    const folha = vs ? folhaProva(provaAtual, vs[previaVersao].itens, { versao: vs[previaVersao].letra }) : folhaProva(provaAtual, it);
     alvo.replaceChildren(folha);
     const largura = $('previa').clientWidth - 32;
     const k = Math.min(1, largura / folha.offsetWidth);
@@ -542,21 +568,32 @@ function conferirAntesDeImprimir() {
   return it;
 }
 const nomeArquivo = s => (provaAtual.titulo || 'prova').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + s;
-$('bt-imprimir').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhaProva(provaAtual, it), nomeArquivo('')); };
-$('bt-gabarito').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhaProva(provaAtual, it, { gabarito: true }), nomeArquivo('-gabarito')); };
+$('bt-imprimir').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhas(it, false), nomeArquivo('')); };
+$('bt-gabarito').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhas(it, true), nomeArquivo('-gabarito')); };
+// uma folha por versão (ou só uma, sem "Tipo")
+const comVersoes = () => (provaAtual.versoes?.n || 1) > 1;
+const versoesDe = it => gerarVersoes(ordenarItens(it), provaAtual.versoes);
+const folhas = (it, gabarito) => comVersoes()
+  ? versoesDe(it).map(v => folhaProva(provaAtual, v.itens, { gabarito, versao: v.letra }))
+  : folhaProva(provaAtual, it, { gabarito });
 
 async function garantirSalva() {
   if (!provaAtual.id) { provaAtual.id = await nuvem.salvarProva(provaAtual); guardarRascunho(); }
   return provaAtual.id;
 }
+// uma prova do corretor por versão
 function provaParaCorretor() {
-  return paraCorretor({ id: provaAtual.id, titulo: provaAtual.titulo || 'Prova', itens: ordenarItens(itensResolvidos()).map(i => ({ tipo: i.q.tipo, correta: i.q.correta, pts: i.pts || 1 })) });
+  const base = { id: provaAtual.id, titulo: provaAtual.titulo || 'Prova' };
+  const itens = l => l.map(i => ({ tipo: i.q.tipo, correta: i.q.correta, pts: i.pts || 1 }));
+  if (!comVersoes()) return [paraCorretor({ ...base, itens: itens(ordenarItens(itensResolvidos())) })];
+  return versoesDe(itensResolvidos()).map(v => paraCorretor({ ...base, versao: v.letra, itens: itens(v.itens) }));
 }
 $('bt-corretor').onclick = tentar(async () => {
   if (!conferirAntesDeImprimir()) return;
   await garantirSalva();
-  enviarAoCorretor(provaParaCorretor());
-  toast('Gabarito enviado ao Corretor deste navegador. Abra o Corretor para corrigir.');
+  const lista = provaParaCorretor();
+  lista.forEach(c => enviarAoCorretor(c));
+  toast(lista.length > 1 ? `Gabaritos dos tipos ${lista.map(c => c.id.slice(-1)).join(', ')} enviados ao Corretor deste navegador.` : 'Gabarito enviado ao Corretor deste navegador. Abra o Corretor para corrigir.');
 });
 $('bt-arquivo-corretor').onclick = tentar(async () => {
   if (!conferirAntesDeImprimir()) return;
