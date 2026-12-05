@@ -66,7 +66,27 @@ function alternativasNaLinha(bloco) {
   });
 }
 
-export function separar(blocos) {
+// ﬁ, ﬂ, ﬀ... (texto copiado de PDF) → letras normais
+const semLigadura = s => s.replace(/[ﬀ-ﬆ]/g, c => c.normalize('NFKC'));
+
+// Quebra de linha (Shift+Enter no Word) vale como parágrafo novo: assim "a) ...↵b) ...↵c) ..." vira 5 alternativas.
+// A marca de lista do Word fica só na primeira linha.
+function porLinha(blocos) {
+  const saida = [];
+  for (const b of blocos) {
+    let runs = [], primeira = true;
+    const soltar = () => { saida.push(primeira && b.lista ? { runs, lista: b.lista } : { runs }); runs = []; primeira = false; };
+    for (const r of b.runs) {
+      if (r.t === 'quebra') soltar();
+      else runs.push(r.t === 'texto' ? { ...r, s: semLigadura(r.s) } : r);
+    }
+    soltar();
+  }
+  return saida;
+}
+
+export function separar(entrada) {
+  const blocos = porLinha(entrada);
   const questoes = [];
   const avisos = [];
   let nivel = '';
