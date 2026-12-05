@@ -15,6 +15,7 @@
 .folha.letra-ampliada { --t: 20pt; }
 .folha p { margin: 0 0 .35em; }
 .folha img { max-width: 100%; height: auto; display: block; margin: .3em auto; }
+.folha .questao { display: flow-root; } /* imagem "ao lado do texto" não invade a questão seguinte */
 .folha ul, .folha ol:not(.alts) { margin: .2em 0 .4em; padding-left: 1.4em; }
 .folha .ML__latex { font-size: 1.02em; }
 
