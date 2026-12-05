@@ -8,7 +8,8 @@ import { lerDocx } from './docx.js';
 import { separar, textoParaBlocos } from './separar.js';
 import { sortear, distribuirPontos } from './sorteio.js';
 import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
-import { folhaProva, imprimir, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
+import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
+import { baixarPdf } from './pdf.js';
 import { gerarVersoes } from './versoes.js';
 
 const $ = id => document.getElementById(id);
@@ -572,8 +573,24 @@ function conferirAntesDeImprimir() {
   return it;
 }
 const nomeArquivo = s => (provaAtual.titulo || 'prova').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + s;
-$('bt-imprimir').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhas(it, false), nomeArquivo('')); };
-$('bt-gabarito').onclick = () => { const it = conferirAntesDeImprimir(); if (it) imprimir(folhas(it, true), nomeArquivo('-gabarito')); };
+async function baixar(bt, gabarito) {
+  if (bt.disabled) return;
+  const it = conferirAntesDeImprimir();
+  if (!it) return;
+  const rotulo = bt.textContent;
+  bt.disabled = true;
+  try {
+    await baixarPdf(folhas(it, gabarito), nomeArquivo(gabarito ? '-gabarito' : ''), t => { bt.textContent = t; });
+  } catch (e) {
+    console.error(e);
+    toast('Não deu para gerar o PDF: ' + (e.message || e));
+  } finally {
+    bt.disabled = false;
+    bt.textContent = rotulo;
+  }
+}
+$('bt-imprimir').onclick = () => baixar($('bt-imprimir'), false);
+$('bt-gabarito').onclick = () => baixar($('bt-gabarito'), true);
 // uma folha por versão (ou só uma, sem "Tipo")
 const comVersoes = () => (provaAtual.versoes?.n || 1) > 1;
 const versoesDe = it => gerarVersoes(ordenarItens(it), provaAtual.versoes);

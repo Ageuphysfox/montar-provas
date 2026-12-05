@@ -30,13 +30,13 @@
 .cartao img { margin: 0; }
 
 .colunas { column-count: 2; column-gap: 7mm; column-rule: .4pt solid #999; margin-top: 3mm; }
-.letra-ampliada .colunas { column-count: 1; }
+.letra-ampliada .colunas { column-count: auto; column-rule: none; } /* coluna única sem "colunas": com column-count 1 o Chrome corta imagem flutuante na troca de página */
 .questao { break-inside: avoid; page-break-inside: avoid; margin: 0 0 4.2mm; }
 .enunciado { text-align: justify; }
-.enunciado > p:first-of-type { display: inline; }
+.enunciado > p:first-of-type:not(:has(img)) { display: inline; }
 .num { font-weight: 700; margin-right: .35em; }
 .pts { font-size: .86em; margin-right: .3em; }
-.enunciado .pts + p, .enunciado .num + p { display: inline; }
+.enunciado .pts + p:not(:has(img)), .enunciado .num + p:not(:has(img)) { display: inline; }
 
 .alts { list-style: none; margin: 1.4mm 0 0; padding: 0; }
 .alts li { display: grid; grid-template-columns: 1.9em 1fr; align-items: baseline; margin: .55mm 0; }
@@ -56,20 +56,16 @@
 .grade-gab td { border: .6pt solid #000; padding: 1mm 2.4mm; min-width: 12mm; }
 .vazia { margin-top: 18mm; text-align: center; color: #888; font-style: italic; }
 
-@page { size: A4; margin: 13mm 14mm 15mm; }
-@media print {
-  html, body { background: #fff !important; }
-  body > *:not(#impressao) { display: none !important; }
-  #impressao { display: block !important; }
-  #impressao .folha { width: auto; min-height: 0; padding: 0; }
-}
-#impressao { display: none; }
-
-/* versões: "Tipo B" em destaque no cabeçalho; no PDF, cada versão começa numa página nova */
+/* versões: "Tipo B" em destaque no cabeçalho (no PDF, cada versão começa numa página nova: pdf.js) */
 .cab .tipo { display: inline-block; margin-left: .6em; padding: .05em .55em; border: 1.2pt solid #000; border-radius: 1mm; font-weight: 700; font-size: 1.12em; letter-spacing: .02em; }
-#impressao .folha + .folha { break-before: page; }
 
 /* cartão em folha separada: página própria; na prévia, uma linha tracejada marca a troca de página */
 .pagina-cartao { break-before: page; }
 .cab-cartao { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border: .6pt solid #000; padding: 2mm 3mm; margin-bottom: 4mm; }
 @media screen { .pagina-cartao { border-top: 1.5pt dashed #9aa; margin-top: 10mm; padding-top: 10mm; } }
+
+/* PDF direto (pdf.js): a folha corre em colunas do tamanho de uma A4, fora da tela; cada coluna vira uma página */
+.palco-pdf { position: fixed; left: -30000px; top: 0; pointer-events: none; }
+.paginador { width: 794px; height: 1123px; column-width: 794px; column-gap: 0; column-fill: auto; background: #fff; overflow: visible; }
+.paginador .folha { width: auto; min-height: 0; padding: 13mm 14mm 15mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.paginador .pagina-cartao { break-before: column; border-top: 0; margin-top: 0; padding-top: 0; }

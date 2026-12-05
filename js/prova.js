@@ -99,14 +99,3 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '' } = {})
   desenharFormulas(folha);
   return folha;
 }
-
-// imprime só a folha (o resto da página some na impressão)
-export function imprimir(folhas, titulo) {
-  const alvo = document.getElementById('impressao');
-  alvo.replaceChildren(...[].concat(folhas)); // várias versões: uma depois da outra, cada uma começando em página nova
-  const antes = document.title;
-  document.title = titulo; // vira o nome sugerido do PDF
-  const fim = () => { document.title = antes; alvo.replaceChildren(); removeEventListener('afterprint', fim); };
-  addEventListener('afterprint', fim);
-  setTimeout(() => print(), 50);
-}
