@@ -534,15 +534,15 @@ function mostrarVersoes() {
   const v = provaAtual.versoes;
   marcarGrupo('#versoes-n [data-n]', 'n', String(v.n));
   $('versoes-opcoes').hidden = v.n < 2;
-  $('v-questoes').checked = v.questoes; $('v-alternativas').checked = v.alternativas;
+  $('ver-questoes').checked = v.questoes; $('ver-alternativas').checked = v.alternativas;
   const pv = $('previa-versao');
   pv.hidden = v.n < 2;
   if (previaVersao >= v.n) previaVersao = 0;
   pv.innerHTML = ['A', 'B', 'C', 'D'].slice(0, v.n).map((L, i) => `<button type="button" data-v="${i}" aria-pressed="${i === previaVersao}">Tipo ${L}</button>`).join('');
 }
 $('versoes-n').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; provaAtual.versoes.n = +b.dataset.n; mostrarVersoes(); mudouProva(); };
-$('v-questoes').onchange = () => { provaAtual.versoes.questoes = $('v-questoes').checked; mudouProva(); };
-$('v-alternativas').onchange = () => { provaAtual.versoes.alternativas = $('v-alternativas').checked; mudouProva(); };
+$('ver-questoes').onchange = () => { provaAtual.versoes.questoes = $('ver-questoes').checked; mudouProva(); };
+$('ver-alternativas').onchange = () => { provaAtual.versoes.alternativas = $('ver-alternativas').checked; mudouProva(); };
 $('bt-reembaralhar').onclick = () => { provaAtual.versoes.semente = Math.floor(Math.random() * 2 ** 31); mudouProva(); toast('Versões embaralhadas de novo. Imprima e mande ao Corretor outra vez.'); };
 $('previa-versao').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; previaVersao = +b.dataset.v; marcarGrupo('#previa-versao [data-v]', 'v', b.dataset.v); atualizarPrevia(true); };
 function atualizarPrevia(agora = false) {
