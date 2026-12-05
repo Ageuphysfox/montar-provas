@@ -219,8 +219,13 @@
         <legend>Alternativas: toque na bolinha da certa</legend>
         <div id="q-alts"></div>
       </fieldset>
-      <div id="q-bloco-disc" hidden class="grade-campos" style="grid-template-columns:160px 1fr">
-        <label class="campo"><span>Linhas para responder</span><input type="number" id="q-linhas" min="1" max="40" value="6"></label>
+      <div id="q-bloco-disc" hidden class="grade-campos" style="grid-template-columns:minmax(200px,auto) 1fr">
+        <div style="display:grid;gap:.7rem;align-content:start">
+          <div class="campo"><span>Espaço para a resposta</span>
+            <div class="segmentado" id="q-espaco"><button type="button" data-espaco="linhas" aria-pressed="true">Linhas</button><button type="button" data-espaco="quadro" aria-pressed="false">Quadro em branco</button></div>
+          </div>
+          <label class="campo"><span>Altura (em linhas)</span><input type="number" id="q-linhas" min="1" max="40" value="6"></label>
+        </div>
         <fieldset><legend>Resposta esperada (sai no gabarito)</legend><div id="q-esperada"></div></fieldset>
       </div>
       <div class="grade-campos">

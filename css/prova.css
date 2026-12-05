@@ -47,6 +47,7 @@
 
 .sub { font: 700 1em 'CMU Serif', serif; margin: 4mm 0 2mm; border-bottom: .6pt solid #000; padding-bottom: 1mm; break-after: avoid; }
 .discursivas .questao { margin-bottom: 5mm; }
+.quadro { box-sizing: border-box; width: 100%; margin: 1.5mm 0 1mm; border: .6pt solid #555; border-radius: 1.5mm; break-inside: avoid; }
 .pauta { margin-top: 1.5mm; }
 .pauta > div { height: 8mm; border-bottom: .5pt solid #777; }
 .esperada { margin-top: 1.5mm; font-size: .95em; }

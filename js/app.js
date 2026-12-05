@@ -101,7 +101,7 @@ function tira(q, botoes = [], extras = {}) {
   const alts = altsVazias ? `<p class="ajuda" style="margin-top:.4rem">Alternativas na imagem (só a letra certa vai para o cartão).</p>`
     : q.tipo === 'objetiva'
     ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.map((L, i) => q.alternativas?.[i] || i < 4 ? `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>` : '').join('')}</ol>`
-    : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.linhas || 6} linhas para resposta.</p>`;
+    : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.espaco === 'quadro' ? `quadro em branco da altura de ${q.linhas || 6} linhas` : `${q.linhas || 6} linhas para resposta`}.</p>`;
   el.innerHTML = `
     <div class="lado"><span class="bolinha cheia ${q.nivel || ''}" title="${NOME_NIVEL[q.nivel] || 'Sem nível'}">${q.nivel || '?'}</span></div>
     <div class="corpo">
@@ -189,11 +189,12 @@ const edAlts = LETRAS.map(L => {
   return criarEditor(linha.lastElementChild, { rotulo: 'Alternativa ' + L, compacto: true });
 });
 const edEsperada = criarEditor($('q-esperada'), { rotulo: 'Resposta esperada', compacto: true });
-let qTipo = 'objetiva', qCorreta = '', qNivel = '';
+let qTipo = 'objetiva', qCorreta = '', qNivel = '', qEspaco = 'linhas';
 const marcarGrupo = (sel, atr, valor) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[atr] === valor));
 function definirTipo(t) { qTipo = t; marcarGrupo('#q-tipo [data-tipo]', 'tipo', t); $('q-bloco-alts').hidden = t !== 'objetiva'; $('q-bloco-disc').hidden = t === 'objetiva'; }
 $('q-tipo').onclick = e => { const b = e.target.closest('[data-tipo]'); if (b) definirTipo(b.dataset.tipo); };
 $('q-alts').addEventListener('click', e => { const b = e.target.closest('.marcar'); if (b) { qCorreta = qCorreta === b.dataset.letra ? '' : b.dataset.letra; marcarGrupo('#q-alts .marcar', 'letra', qCorreta); } });
+$('q-espaco').onclick = e => { const b = e.target.closest('[data-espaco]'); if (b) { qEspaco = b.dataset.espaco; marcarGrupo('#q-espaco [data-espaco]', 'espaco', qEspaco); } };
 $('q-nivel').onclick = e => { const b = e.target.closest('[data-nivel]'); if (b) { qNivel = qNivel === b.dataset.nivel ? '' : b.dataset.nivel; marcarGrupo('#q-nivel [data-nivel]', 'nivel', qNivel); } };
 
 // abre a janela; modo 'salvar' grava no banco, 'rascunho' só devolve a questão editada
@@ -209,6 +210,7 @@ function abrirQuestao(q, modo = 'salvar') {
   qCorreta = q?.correta || ''; marcarGrupo('#q-alts .marcar', 'letra', qCorreta);
   qNivel = q?.nivel || ''; marcarGrupo('#q-nivel [data-nivel]', 'nivel', qNivel);
   $('q-linhas').value = q?.linhas || 6;
+  qEspaco = q?.espaco === 'quadro' ? 'quadro' : 'linhas'; marcarGrupo('#q-espaco [data-espaco]', 'espaco', qEspaco);
   const ult = minhas[0] || {};
   $('q-disciplina').value = q?.disciplina ?? ult.disciplina ?? '';
   $('q-serie').value = q?.serie ?? ult.serie ?? '';
@@ -224,7 +226,7 @@ function abrirQuestao(q, modo = 'salvar') {
         ...(q || {}), tipo: qTipo, enunciado: edEnunciado.obterHtml(),
         alternativas: qTipo === 'objetiva' ? edAlts.map(ed => ed.obterHtml()) : ['', '', '', '', ''],
         correta: qTipo === 'objetiva' ? qCorreta : '', linhas: qTipo === 'objetiva' ? 0 : Math.max(1, +$('q-linhas').value || 6),
-        esperada: qTipo === 'objetiva' ? '' : edEsperada.obterHtml(), nivel: qNivel,
+        esperada: qTipo === 'objetiva' ? '' : edEsperada.obterHtml(), espaco: qTipo === 'objetiva' ? '' : qEspaco, nivel: qNivel,
         disciplina: $('q-disciplina').value.trim(), serie: $('q-serie').value.trim(), conteudo: $('q-conteudo').value.trim(),
         compartilhada: $('q-compartilhada').checked, avisos: [],
       };

@@ -59,7 +59,7 @@ export async function perfil() {
 export const salvarPerfil = dados => F.setDoc(F.doc(db, 'perfis', eu().uid), { ...dados, email: eu().email, atualizado: Date.now() }, { merge: true });
 
 /* ---------- questões ---------- */
-const CAMPOS = ['tipo', 'enunciado', 'alternativas', 'correta', 'linhas', 'esperada', 'disciplina', 'serie', 'conteudo', 'nivel', 'compartilhada', 'copiaDe'];
+const CAMPOS = ['tipo', 'enunciado', 'alternativas', 'correta', 'linhas', 'espaco', 'esperada', 'disciplina', 'serie', 'conteudo', 'nivel', 'compartilhada', 'copiaDe'];
 const limpa = q => Object.fromEntries(CAMPOS.map(k => [k, q[k] ?? (k === 'alternativas' ? ['', '', '', '', ''] : k === 'compartilhada' ? false : k === 'linhas' ? 0 : '')]));
 
 export async function minhasQuestoes() {

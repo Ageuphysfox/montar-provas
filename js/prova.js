@@ -55,7 +55,9 @@ function questaoHtml(item, n, gabarito) {
   } else if (gabarito) {
     h += `<div class="esperada"><b>Resposta esperada:</b> ${sanitizar(q.esperada || '') || '<i>(não informada)</i>'}</div>`;
   } else {
-    h += `<div class="pauta">${'<div></div>'.repeat(Math.min(40, Math.max(1, +q.linhas || 6)))}</div>`;
+    const n = Math.min(40, Math.max(1, +q.linhas || 6));
+    h += q.espaco === 'quadro' ? `<div class="quadro" style="height:${n * 8}mm"></div>` // mesma altura das linhas (8 mm cada)
+      : `<div class="pauta">${'<div></div>'.repeat(n)}</div>`;
   }
   return h + '</section>';
 }
