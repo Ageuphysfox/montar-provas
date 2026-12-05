@@ -5,6 +5,7 @@ import { desenharFormulas } from './formula.js';
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const semConteudo = h => !/<img|class="f"/.test(h || '') && !(h || '').replace(/<[^>]*>|&nbsp;|\s/g, '');
 export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
 
@@ -44,6 +45,7 @@ function questaoHtml(item, n, gabarito) {
   const pts = item.pts ? ` <span class="pts">(${rotPts(item.pts)})</span>` : '';
   let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${sanitizar(q.enunciado)}</div>`;
   if (q.tipo === 'objetiva') {
+    if ((q.alternativas || []).every(semConteudo)) return h + '</section>'; // todas vazias = alternativas na imagem
     h += '<ol class="alts">' + LETRAS.map((L, i) => {
       const alt = q.alternativas?.[i];
       if (!alt && i >= 4 && !q.alternativas?.[4]) return '';

@@ -5,6 +5,7 @@ const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const normal = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+const AVISO_IMAGEM = 'Se as alternativas estão na imagem, escolha a letra certa em Resposta.';
 const RE_QUESTAO = /^\s*(?:QUEST[AÃ]O\s*)?(\d{1,3})\s*(?:\)|[.:\-–—](?=\s|$)|º\)?)\s*/i;
 const RE_QUESTAO_PALAVRA = /^\s*QUEST[AÃ]O\s+(\d{1,3})\b\s*[.:\-–—)]?\s*/i;
 const RE_ALT = /^\s*\(?([A-Ea-e])\s*[).]\s*/;
@@ -100,9 +101,14 @@ export function separar(entrada) {
     if (q.falta) q.avisos.push('Tem fórmula antiga (ou objeto) do Word que não foi lida: insira de novo.');
     delete q.falta;
     q.enunciado = q.partes.map(h => `<p>${h}</p>`).join('');
+    const ultima = q.partes.at(-1) || '';
     delete q.partes;
     const n = q.alternativas.length;
-    if (n === 0) q.tipo = 'discursiva';
+    if (n === 0) {
+      q.tipo = 'discursiva';
+      // termina numa imagem: pode ser a figura com as alternativas (vira objetiva se tiver resposta)
+      if (/^<img [^>]*>$/.test(ultima)) q.avisos.push(AVISO_IMAGEM);
+    }
     else {
       q.tipo = 'objetiva';
       if (n < 5) q.avisos.push(`Só ${n} alternativa(s) encontrada(s); complete até a E ou deixe em branco.`);
@@ -163,12 +169,21 @@ export function separar(entrada) {
     if (atual.alternativas.length) {
       // continuação da última alternativa (ex.: figura logo abaixo da letra)
       const i = atual.alternativas.length - 1;
-      atual.alternativas[i] += '<br>' + runsParaHtml(bloco.runs);
+      const h = runsParaHtml(bloco.runs);
+      atual.alternativas[i] += (atual.alternativas[i] ? '<br>' : '') + h;
     } else atual.partes.push(runsParaHtml(bloco.runs));
   }
   fechar();
 
-  for (const q of questoes) if (!q.correta && gabarito[q.numero]) q.correta = gabarito[q.numero];
+  for (const q of questoes) {
+    if (!q.correta && gabarito[q.numero]) q.correta = gabarito[q.numero];
+    // tem resposta em letra mas nenhuma alternativa escrita: as alternativas estão na imagem
+    if (q.tipo === 'discursiva' && q.correta) {
+      q.tipo = 'objetiva';
+      q.alternativas = ['', '', '', '', ''];
+      q.avisos = q.avisos.filter(a => a !== AVISO_IMAGEM);
+    }
+  }
   if (!questoes.length) avisos.push('Não encontrei questões. Numere cada questão (1), 2)...) e as alternativas (a), b)...).');
   return { questoes, avisos };
 }

@@ -97,7 +97,9 @@ function tira(q, botoes = [], extras = {}) {
   const el = document.createElement('article');
   el.className = 'tira' + (extras.naProva ? ' na-prova' : '');
   const etiquetas = [q.disciplina, q.serie, q.conteudo].filter(Boolean).map(t => `<span class="etiqueta">${esc(t)}</span>`).join('');
-  const alts = q.tipo === 'objetiva'
+  const altsVazias = q.tipo === 'objetiva' && (q.alternativas || []).every(x => !textoPuro(x || '').trim() && !/<img|class="f"/.test(x || ''));
+  const alts = altsVazias ? `<p class="ajuda" style="margin-top:.4rem">Alternativas na imagem (só a letra certa vai para o cartão).</p>`
+    : q.tipo === 'objetiva'
     ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.map((L, i) => q.alternativas?.[i] || i < 4 ? `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>` : '').join('')}</ol>`
     : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.linhas || 6} linhas para resposta.</p>`;
   el.innerHTML = `
@@ -297,6 +299,7 @@ const lerImportacao = tentar(async () => {
   } finally { $('imp-ler').disabled = false; $('imp-ler').textContent = 'Ler questões'; arquivoEscolhido = null; }
 });
 
+const naImagem = q => (q.avisos || []).some(a => /alternativas estão na imagem/.test(a));
 function mostrarConferencia(avisos) {
   const alvo = $('imp-passo2');
   $('imp-passo1').hidden = true; alvo.hidden = false;
@@ -313,10 +316,16 @@ function mostrarConferencia(avisos) {
     const aj = document.createElement('div');
     aj.className = 'linha-ajuste';
     aj.innerHTML = `<div class="escolha-bolinhas">${['F', 'M', 'D'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${q.nivel === n}"><span class="bolinha ${n}">${n}</span>${NOME_NIVEL[n]}</button>`).join('')}</div>
-      ${q.tipo === 'objetiva' ? `<label class="campo" style="display:flex;align-items:center;gap:.5rem"><span>Resposta</span><select>${['', ...LETRAS].map(L => `<option ${q.correta === L ? 'selected' : ''} value="${L}">${L || '—'}</option>`).join('')}</select></label>` : '<span class="etiqueta">Discursiva</span>'}`;
+      ${q.tipo === 'objetiva' || naImagem(q) ? `<label class="campo" style="display:flex;align-items:center;gap:.5rem"><span>Resposta</span><select>${['', ...LETRAS].map(L => `<option ${q.correta === L ? 'selected' : ''} value="${L}">${L || '—'}</option>`).join('')}</select></label>` : '<span class="etiqueta">Discursiva</span>'}`;
     aj.querySelector('.escolha-bolinhas').onclick = e => { const b = e.target.closest('[data-nivel]'); if (!b) return; q.nivel = q.nivel === b.dataset.nivel ? '' : b.dataset.nivel; aj.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x.dataset.nivel === q.nivel)); t.querySelector('.lado .bolinha').className = 'bolinha cheia ' + q.nivel; t.querySelector('.lado .bolinha').textContent = q.nivel || '?'; };
     const sel = aj.querySelector('select');
-    if (sel) sel.onchange = () => { q.correta = sel.value; };
+    if (sel) sel.onchange = () => {
+      q.correta = sel.value;
+      if (q.tipo !== 'objetiva' && q.correta) { // a resposta é uma letra: as alternativas estão na imagem
+        Object.assign(q, { tipo: 'objetiva', alternativas: ['', '', '', '', ''], linhas: 0, avisos: q.avisos.filter(a => !/alternativas estão na imagem/.test(a)) });
+        mostrarConferencia(avisos);
+      }
+    };
     t.querySelector('.corpo').insertBefore(aj, t.querySelector('.corpo .acoes'));
     alvo.append(t);
   });
