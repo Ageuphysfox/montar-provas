@@ -10,6 +10,7 @@ import { sortear, distribuirPontos } from './sorteio.js';
 import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
 import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
 import { baixarPdf } from './pdf.js';
+import { paginarFolha, PAGINA } from './paginas.js';
 import { gerarVersoes } from './versoes.js';
 
 const $ = id => document.getElementById(id);
@@ -528,7 +529,7 @@ $('bt-sortear').onclick = () => {
   if (f.length) toast(`Faltaram questões: ${f.join(', ')}. As que havia foram postas.`);
 };
 
-let tempoPrevia, previaVersao = 0;
+let tempoPrevia, previaVersao = 0, rodadaPrevia = 0;
 
 /* ---------- versões ---------- */
 function mostrarVersoes() {
@@ -549,19 +550,33 @@ $('previa-versao').onclick = e => { const b = e.target.closest('[data-v]'); if (
 function atualizarPrevia(agora = false) {
   if ($('v-montar').hidden && !agora) return;
   clearTimeout(tempoPrevia);
-  tempoPrevia = setTimeout(() => {
+  tempoPrevia = setTimeout(async () => {
+    const vez = ++rodadaPrevia;
     const alvo = $('previa-escala');
     const it = itensResolvidos();
     const vs = comVersoes() ? versoesDe(it) : null;
     if (vs && previaVersao >= vs.length) previaVersao = 0;
     const folha = vs ? folhaProva(provaAtual, vs[previaVersao].itens, { versao: vs[previaVersao].letra }) : folhaProva(provaAtual, it);
-    alvo.replaceChildren(folha);
+    // a prévia mostra as páginas A4 do jeito que saem no PDF (mesma montagem, paginas.js), fora da escala da tela
+    const palco = document.createElement('div');
+    palco.className = 'palco-pdf';
+    const molde = document.createElement('div');
+    molde.className = 'pagina-pdf';
+    molde.append(folha);
+    palco.append(molde);
+    document.body.append(palco);
+    await Promise.all([...folha.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    await document.fonts.ready;
+    if (vez !== rodadaPrevia) { palco.remove(); return; } // já pediram outra prévia
+    const paginas = paginarFolha(palco, folha);
+    palco.remove();
+    alvo.replaceChildren(...paginas);
     const largura = $('previa').clientWidth - 32;
-    const k = Math.min(1, largura / folha.offsetWidth);
+    const k = Math.min(1, largura / PAGINA.largura);
     alvo.style.transform = `scale(${k})`;
-    alvo.style.height = folha.offsetHeight * k + 'px';
-    const paginas = Math.max(1, Math.ceil(folha.offsetHeight / (folha.offsetWidth * 297 / 210)));
-    $('paginas-info').textContent = `cerca de ${paginas} ${paginas === 1 ? 'página' : 'páginas'}`;
+    alvo.style.height = alvo.scrollHeight * k + 'px';
+    const n = paginas.length;
+    $('paginas-info').textContent = `${n} ${n === 1 ? 'página' : 'páginas'}${vs ? ' por versão' : ''}`;
   }, agora ? 0 : 250);
 }
 addEventListener('resize', () => atualizarPrevia());

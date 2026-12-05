@@ -148,7 +148,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1.6rem 1.4rem 5rem; }
 .previa-col .barra-previa { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; color: var(--grafite); font-size: .92rem; }
 .previa { height: calc(100vh - 140px); overflow: auto; border-radius: var(--r); background: var(--mesa-2); padding: 1rem; }
 .previa .escala { transform-origin: top left; width: 210mm; }
-.previa .folha { box-shadow: var(--sombra-papel); }
+.previa .pagina-pdf { box-shadow: var(--sombra-papel); }
+.previa .pagina-pdf + .pagina-pdf { margin-top: 18px; }
 
 /* ---------- provas salvas ---------- */
 .provas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
