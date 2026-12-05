@@ -1,5 +1,6 @@
 // Montar Provas: telas e eventos.
 import * as nuvem from './nuvem.js';
+import { VERSAO } from './config.js';
 import { sanitizar, textoPuro } from './esquema.js';
 import { desenharFormulas } from './formula.js';
 import { criarEditor, comprimirImagensDoHtml } from './editor.js';
@@ -65,6 +66,7 @@ $('bt-entrar').onclick = tentar(async () => {
   }
 });
 $('bt-sair').onclick = () => nuvem.sair();
+$('versao-site').textContent = 'versão ' + VERSAO;
 if (nuvem.local) window.__teste = { entrar: nuvem.entrarTeste };
 
 if (!nuvem.configurado) $('tela-config').hidden = false;

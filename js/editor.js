@@ -175,6 +175,7 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
   const inserirHtml = h => { restaurar(); document.execCommand('insertHTML', false, h); prontas(); };
   const prontas = () => {
     area.querySelectorAll('span.f').forEach(f => { f.contentEditable = 'false'; f.tabIndex = 0; f.title = 'Clique para editar a fórmula'; });
+    area.querySelectorAll('img').forEach(i => { i.draggable = false; i.title = 'Toque para ajustar; segure e arraste para mudar de lugar'; });
     desenharFormulas(area);
   };
   ['keyup', 'mouseup', 'blur'].forEach(ev => area.addEventListener(ev, guardar));
@@ -200,6 +201,61 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
   // ---- imagem escolhida ----
   const barraImg = alvo.querySelector('.barra-img');
   let imgSel = null, movendo = false;
+  // parágrafo (filho direto da área) onde está o nó
+  const blocoDe = no => { while (no && no.parentNode !== area) no = no.parentNode; return no; };
+  const temConteudo = b => !!(b.textContent.trim() || b.querySelector('img, span.f'));
+  const limparVazio = b => { if (b && b.parentNode === area && !temConteudo(b)) b.remove(); };
+  // move a imagem para o ponto do texto; o parágrafo que ficou vazio some
+  const moverPara = (img, r) => {
+    if (!r || !area.contains(r.startContainer) || img.contains(r.startContainer)) return false;
+    const antigo = blocoDe(img);
+    r.insertNode(img);
+    if (antigo !== blocoDe(img)) limparVazio(antigo);
+    return true;
+  };
+  // "ao lado do texto" numa imagem sozinha no parágrafo: vai para o começo do parágrafo com texto mais perto (o de cima, senão o de baixo)
+  const encostarNoTexto = img => {
+    const b = blocoDe(img);
+    if (!b || b === img || b.textContent.trim()) return;
+    let alvo = b.previousElementSibling;
+    while (alvo && !alvo.textContent.trim()) alvo = alvo.previousElementSibling;
+    if (!alvo) { alvo = b.nextElementSibling; while (alvo && !alvo.textContent.trim()) alvo = alvo.nextElementSibling; }
+    if (!alvo || alvo.tagName === 'UL' || alvo.tagName === 'OL') return;
+    alvo.prepend(img);
+    limparVazio(b);
+  };
+  // arrasto feito pelo editor (o do navegador fica desligado: no Chrome ele duplicava a imagem)
+  let arrasto = null;
+  area.addEventListener('pointerdown', e => {
+    if (e.target.tagName !== 'IMG' || e.button !== 0 || movendo) return;
+    e.preventDefault(); // não começa seleção de texto
+    arrasto = { img: e.target, x: e.clientX, y: e.clientY, fantasma: null };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!arrasto) return;
+    if (!arrasto.fantasma) {
+      if (Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 6) return;
+      const f = arrasto.fantasma = arrasto.img.cloneNode();
+      f.className = 'fantasma-img';
+      f.style.width = Math.min(160, arrasto.img.getBoundingClientRect().width) + 'px';
+      document.body.append(f);
+      area.classList.add('movendo');
+    }
+    arrasto.fantasma.style.left = e.clientX + 12 + 'px';
+    arrasto.fantasma.style.top = e.clientY + 12 + 'px';
+  });
+  document.addEventListener('pointerup', e => {
+    if (!arrasto) return;
+    const a = arrasto;
+    arrasto = null;
+    if (!a.fantasma) return; // foi só um toque: o clique escolhe a imagem
+    a.fantasma.remove();
+    area.classList.remove('movendo');
+    moverPara(a.img, posicaoNoPonto(e.clientX, e.clientY));
+    soltouAgora = true; setTimeout(() => { soltouAgora = false; }, 0);
+    escolher(a.img);
+  });
+  let soltouAgora = false;
   const marcarBarra = () => {
     barraImg.querySelectorAll('[data-tam]').forEach(b => b.setAttribute('aria-pressed', (imgSel?.dataset.tam || '') === b.dataset.tam));
     barraImg.querySelectorAll('[data-pos]').forEach(b => b.setAttribute('aria-pressed', (imgSel?.dataset.pos || '') === b.dataset.pos));
@@ -217,7 +273,10 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
     const b = e.target.closest('button');
     if (!b || !imgSel) return;
     if ('tam' in b.dataset) { if (b.dataset.tam) imgSel.dataset.tam = b.dataset.tam; else delete imgSel.dataset.tam; }
-    else if ('pos' in b.dataset) { if (b.dataset.pos) imgSel.dataset.pos = b.dataset.pos; else delete imgSel.dataset.pos; }
+    else if ('pos' in b.dataset) {
+      if (b.dataset.pos) imgSel.dataset.pos = b.dataset.pos; else delete imgSel.dataset.pos;
+      if (b.dataset.pos === 'lado') encostarNoTexto(imgSel);
+    }
     else if (b.dataset.img === 'apagar') { imgSel.remove(); escolher(null); return; }
     else if (b.dataset.img === 'recortar') { const novo = await editarImagem(imgSel.src); if (novo) imgSel.src = novo; }
     else if (b.dataset.img === 'mover') {
@@ -232,11 +291,11 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
   area.addEventListener('click', e => {
     if (!movendo || !imgSel) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const r = posicaoNoPonto(e.clientX, e.clientY);
-    if (r && area.contains(r.startContainer) && !imgSel.contains(r.startContainer)) r.insertNode(imgSel);
+    moverPara(imgSel, posicaoNoPonto(e.clientX, e.clientY));
     pararMover(); escolher(imgSel);
   }, true);
   area.addEventListener('click', e => {
+    if (soltouAgora) return;
     if (e.target.tagName === 'IMG') { escolher(e.target); return; }
     if (imgSel) escolher(null);
   });
@@ -264,15 +323,14 @@ export function criarEditor(alvo, { html = '', rotulo = 'Texto', compacto = fals
   });
   // arrastar: imagem do próprio editor é MOVIDA (o Chrome manda junto uma cópia como arquivo, que duplicava);
   // só um arquivo vindo de fora vira imagem nova
-  area.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') imagemArrastada = e.target; });
+  area.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') { e.preventDefault(); imagemArrastada = e.target; } });
   area.addEventListener('dragend', () => { imagemArrastada = null; });
   area.addEventListener('drop', async e => {
     if (imagemArrastada) {
       e.preventDefault();
       const img = imagemArrastada;
       imagemArrastada = null;
-      const r = posicaoNoPonto(e.clientX, e.clientY);
-      if (r && area.contains(r.startContainer) && !img.contains(r.startContainer)) r.insertNode(img);
+      moverPara(img, posicaoNoPonto(e.clientX, e.clientY));
       prontas();
       escolher(img);
       return;
