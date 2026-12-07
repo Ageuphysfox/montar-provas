@@ -50,6 +50,9 @@ function imagemCartao(n) {
   return cacheCartao[n];
 }
 
+// curso digitado pelo professor ou, vazio, uma linha para o aluno escrever
+const campoCurso = c => c.curso ? ` <span class="curso">${esc(c.curso)}</span>` : '<span class="preencher"></span>';
+
 function cabecalho(c, titulo, gabarito, comCartao, versao) {
   const linha = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
@@ -57,8 +60,8 @@ function cabecalho(c, titulo, gabarito, comCartao, versao) {
   const data = c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : '&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
   return `<table class="cab">
     ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
-    ${linha(curso || '&nbsp;', `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} <span class="campo"><b>Nota:</b></span>`)}
-    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Turma:</b> ${esc(c.turma || '')}<span class="campo"><b>Data:</b> ${data}</span>`)}
+    ${linha(`<div class="linha-curso"><span>${curso ? curso + ' &nbsp;|&nbsp; ' : ''}<b>Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} <span class="campo"><b>Nota:</b></span>`)}
+    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Data:</b> ${data}`)}
     ${!comCartao ? `<tr><td colspan="2"><b>Nome:</b></td></tr>` : ''}
   </table>`;
 }
@@ -116,7 +119,7 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanh
     const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
     h += `<div class="pagina-cartao"><div class="cab-cartao">
       <div>${inst ? `<b>${inst}</b><br>` : ''}${esc(prova.titulo || 'Avaliação')}${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}</div>
-      <div><b>Turma:</b> ${esc(c.turma || '')}&emsp;<b>Data:</b> ${c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</div>
+      <div class="linha-curso"><span><b>Curso:</b></span>${campoCurso(c)}<span>&emsp;<b>Data:</b> ${c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</span></div>
     </div>${cartao}</div>`;
   }
   if (!ord.length) h += '<p class="vazia">As questões escolhidas aparecem aqui.</p>';

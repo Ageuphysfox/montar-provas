@@ -32,6 +32,10 @@
 .cab td:first-child { width: 66%; }
 .cab .campo { margin-left: 1.5em; }
 .cab tr:last-child td { height: 7mm; vertical-align: top; }
+.linha-curso { display: flex; align-items: baseline; gap: .35em; white-space: nowrap; }
+.linha-curso .curso { white-space: normal; }
+.linha-curso .preencher { flex: 1; min-width: 30mm; border-bottom: .6pt solid #000; }
+.cab-cartao .linha-curso { min-width: 75mm; }
 
 .instrucoes { font-size: .84em; margin: 2.2mm 0 0 !important; text-align: justify; }
 .cartao { display: flex; justify-content: center; margin: 2mm 0 1mm; }
