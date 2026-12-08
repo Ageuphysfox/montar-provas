@@ -60,9 +60,9 @@ function cabecalho(c, titulo, gabarito, comCartao, versao) {
   const data = c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : '&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
   return `<table class="cab">
     ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
-    ${linha(`<div class="linha-curso"><span>${curso ? curso + ' &nbsp;|&nbsp; ' : ''}<b>Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} <span class="campo"><b>Nota:</b></span>`)}
+    ${linha(`<div class="linha-curso"><span>${curso ? curso + ' &nbsp;|&nbsp; ' : ''}<b>Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} &nbsp;|&nbsp; <b>Nota:</b>`)}
     ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Data:</b> ${data}`)}
-    ${!comCartao ? `<tr><td colspan="2"><b>Nome:</b></td></tr>` : ''}
+    ${!comCartao ? `<tr class="nome"><td colspan="2"><b>Nome:</b></td></tr>` : ''}
   </table>`;
 }
 
