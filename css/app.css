@@ -125,6 +125,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 1.6rem 1.4rem 5rem; }
 .alts-q .bolinha { font-family: var(--ui); font-size: .7rem; width: 1.75em; height: 1.75em; position: relative; top: -.1em; }
 .alts-q li.certa .bolinha { background: var(--tinta); color: #fff; }
 .alts-q p { margin: 0; }
+.alts-q li > div { flex: 1; min-width: 0; }
+.alts-q li:has(img:not([data-pos=linha])) { align-items: start; }
+.alts-q img:not([data-pos=linha]) { width: auto !important; max-height: 110px; margin-top: 0; } /* na lista, figura da alternativa em tamanho de leitura */
+.alts-q img { display: block; max-width: min(100%, 340px); max-height: 180px; width: auto; height: auto; object-fit: contain; margin: .2em 0; }
 .tira .acoes { margin-top: .75rem; }
 .tira.na-prova { outline: 2.5px solid var(--verde); }
 .vazio { text-align: center; padding: 3.5rem 1rem; color: var(--grafite); background: var(--papel); border-radius: var(--r); border: 2px dashed var(--linha); }
@@ -212,10 +216,10 @@ legend { font-weight: 600; color: var(--grafite); font-size: .95em; margin-botto
 .tela-recorte canvas { max-width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 6px 20px -8px rgba(27, 42, 51, .45); }
 
 /* tamanho e posição escolhidos na imagem (iguais no editor, na lista e na folha da prova) */
-:is(.editor .area, .texto-q, .folha) img[data-tam=p] { width: 30%; max-width: 100%; max-height: none; }
-:is(.editor .area, .texto-q, .folha) img[data-tam=m] { width: 55%; max-width: 100%; max-height: none; }
-:is(.editor .area, .texto-q, .folha) img[data-tam=g] { width: 100%; max-width: 100%; max-height: none; }
-:is(.editor .area, .texto-q, .folha) img[data-pos=e] { margin-left: 0; margin-right: auto; }
+:is(.editor .area, .texto-q, .folha, .alts-q) img[data-tam=p] { width: 30%; max-width: 100%; max-height: none; }
+:is(.editor .area, .texto-q, .folha, .alts-q) img[data-tam=m] { width: 55%; max-width: 100%; max-height: none; }
+:is(.editor .area, .texto-q, .folha, .alts-q) img[data-tam=g] { width: 100%; max-width: 100%; max-height: none; }
+:is(.editor .area, .texto-q, .folha, .alts-q) img[data-pos=e] { margin-left: 0; margin-right: auto; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=d] { margin-left: auto; margin-right: 0; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado] { float: right; width: 40%; max-width: 50%; max-height: none; margin: .15em 0 .3em .9em; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado][data-tam=p] { width: 28%; }
