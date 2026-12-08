@@ -9,7 +9,7 @@ export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
 const MM = 96 / 25.4;
 export const UTIL = PAGINA.altura - (8 + 8) * MM;       // altura útil (margens 8 mm em cima e embaixo; iguais a .pagina-pdf)
 const MIN_TRECHO = 40;     // não deixa só uma linha solta no pé da coluna (2 linhas, no mínimo)
-const ENCOLHE = 0.5;       // figura que não cabe no fim da coluna pode diminuir até a metade para caber
+const ENCOLHE = 0.4;       // figura que não cabe no fim da coluna pode diminuir até 40% do tamanho para caber
 
 const caixa = e => e.getBoundingClientRect();
 const SEM_ESPACO = Symbol('sem espaço');
@@ -179,7 +179,7 @@ class Fluxo {
 // como o lushcolumns do LaTeX: o resto que sobra no pé de cada coluna (corte só entre linhas ou antes de figura)
 // vira espaço igual entre as questões, para as colunas terminarem alinhadas: no pé da página ou, na última faixa
 // (equilibrada), na altura da coluna mais alta. Pedido do dono (2026-12-08): formatação sempre proporcional.
-const MAX_ESTICA = 15 * MM;   // espaço extra máximo entre dois itens
+const MAX_ESTICA = 6 * MM;    // espaço extra máximo em cada vão
 function esticar(paginas) {
   for (const pg of paginas) {
     const folha = pg.firstElementChild;
@@ -190,9 +190,10 @@ function esticar(paginas) {
         const sobra = alvo - usado(col);
         if (sobra < 2) continue;
         // onde pôr o espaço: entre as questões; se a coluna tem uma questão inteira só, entre os parágrafos e as alternativas dela
-        let vaos = [...col.children].slice(1);
-        if (!vaos.length && col.firstElementChild?.matches('.questao'))
-          vaos = [...col.firstElementChild.querySelectorAll(':scope > .enunciado > :not(:first-child), :scope > .alts, :scope > .alts > li + li')];
+        // entre as questões e, dentro das questões inteiras, entre os parágrafos e as alternativas
+        const filhos = [...col.children];
+        const vaos = [...filhos.slice(1), ...filhos.filter(q => q.matches('.questao')).flatMap(q =>
+          [...q.querySelectorAll(':scope > .enunciado > :not(:first-child), :scope > .alts, :scope > .alts > li + li')])];
         if (!vaos.length) continue;
         const extra = Math.min(sobra / vaos.length, MAX_ESTICA);
         for (const it of vaos) {
@@ -244,6 +245,9 @@ async function montar(palco, folha) {
   molde.append(folha);
   palco.append(molde);
   await Promise.all([...folha.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  // tamanho fixo em cada figura: as cópias feitas ao partir uma questão já nascem com a altura certa
+  // (sem isso, uma figura ainda carregando media 0 e o corte caía no meio dela)
+  for (const i of folha.querySelectorAll('img')) if (i.naturalWidth && !i.getAttribute('width')) { i.setAttribute('width', i.naturalWidth); i.setAttribute('height', i.naturalHeight); }
   await document.fonts.ready;
   const paginas = paginarFolha(palco, folha);
   molde.remove();
