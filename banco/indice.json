@@ -122,19 +122,19 @@
   "disciplinas": {
    "Matemática": {
     "arquivo": "ifto-tecnico-integrado-matematica.json",
-    "total": 74
+    "total": 83
    },
    "Física": {
     "arquivo": "ifto-tecnico-integrado-fisica.json",
-    "total": 28
+    "total": 24
    },
    "Química": {
     "arquivo": "ifto-tecnico-integrado-quimica.json",
-    "total": 15
+    "total": 13
    },
    "Biologia": {
     "arquivo": "ifto-tecnico-integrado-biologia.json",
-    "total": 44
+    "total": 41
    },
    "História": {
     "arquivo": "ifto-tecnico-integrado-historia.json",
@@ -155,5 +155,107 @@
   },
   "anos": "2017–2026",
   "total": 309
+ },
+ {
+  "nome": "UFT/UFNT",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "uft-ufnt-matematica.json",
+    "total": 32
+   },
+   "Física": {
+    "arquivo": "uft-ufnt-fisica.json",
+    "total": 29
+   },
+   "Química": {
+    "arquivo": "uft-ufnt-quimica.json",
+    "total": 34
+   },
+   "Biologia": {
+    "arquivo": "uft-ufnt-biologia.json",
+    "total": 31
+   },
+   "História": {
+    "arquivo": "uft-ufnt-historia.json",
+    "total": 20
+   },
+   "Geografia": {
+    "arquivo": "uft-ufnt-geografia.json",
+    "total": 22
+   },
+   "Filosofia": {
+    "arquivo": "uft-ufnt-filosofia.json",
+    "total": 16
+   },
+   "Sociologia": {
+    "arquivo": "uft-ufnt-sociologia.json",
+    "total": 22
+   },
+   "Língua Portuguesa": {
+    "arquivo": "uft-ufnt-lingua-portuguesa.json",
+    "total": 46
+   },
+   "Literatura": {
+    "arquivo": "uft-ufnt-literatura.json",
+    "total": 17
+   },
+   "Inglês": {
+    "arquivo": "uft-ufnt-ingles.json",
+    "total": 32
+   },
+   "Espanhol": {
+    "arquivo": "uft-ufnt-espanhol.json",
+    "total": 32
+   }
+  },
+  "anos": "2019–2024",
+  "total": 333
+ },
+ {
+  "nome": "Unitins",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "unitins-matematica.json",
+    "total": 15
+   },
+   "Física": {
+    "arquivo": "unitins-fisica.json",
+    "total": 15
+   },
+   "Química": {
+    "arquivo": "unitins-quimica.json",
+    "total": 14
+   },
+   "Biologia": {
+    "arquivo": "unitins-biologia.json",
+    "total": 15
+   },
+   "História": {
+    "arquivo": "unitins-historia.json",
+    "total": 15
+   },
+   "Geografia": {
+    "arquivo": "unitins-geografia.json",
+    "total": 15
+   },
+   "Língua Portuguesa": {
+    "arquivo": "unitins-lingua-portuguesa.json",
+    "total": 32
+   },
+   "Literatura": {
+    "arquivo": "unitins-literatura.json",
+    "total": 13
+   },
+   "Inglês": {
+    "arquivo": "unitins-ingles.json",
+    "total": 15
+   },
+   "Espanhol": {
+    "arquivo": "unitins-espanhol.json",
+    "total": 15
+   }
+  },
+  "anos": "2025–2026",
+  "total": 164
  }
 ]
