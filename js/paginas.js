@@ -151,6 +151,7 @@ class Fluxo {
   // coluna cada vez menor (busca binária) e fica com a menor em que tudo cabe; a questão pode continuar na outra coluna
   equilibrar() {
     if (this.ncol !== 2) return;
+    this.seg.dataset.equilibrada = '1';
     const entradas = this.entradas.slice();
     if (!entradas.length) return;
     const [c1, c2] = this.seg.children;
@@ -171,6 +172,35 @@ class Fluxo {
     if (ok === null || !tenta(ok)) {  // nada melhor: volta ao que era
       c1.replaceChildren(...atual[0]); c2.replaceChildren(...atual[1]);
       this.entradas = entradas;
+    }
+  }
+}
+
+// como o lushcolumns do LaTeX: o resto que sobra no pé de cada coluna (corte só entre linhas ou antes de figura)
+// vira espaço igual entre as questões, para as colunas terminarem alinhadas: no pé da página ou, na última faixa
+// (equilibrada), na altura da coluna mais alta. Pedido do dono (2026-12-08): formatação sempre proporcional.
+const MAX_ESTICA = 15 * MM;   // espaço extra máximo entre dois itens
+function esticar(paginas) {
+  for (const pg of paginas) {
+    const folha = pg.firstElementChild;
+    for (const seg of pg.querySelectorAll('.seg.duo')) {
+      const cols = [...seg.children];
+      const alvo = seg.dataset.equilibrada ? Math.max(...cols.map(usado)) : UTIL - (caixa(seg).top - caixa(folha).top);
+      for (const col of cols) {
+        const sobra = alvo - usado(col);
+        if (sobra < 2) continue;
+        // onde pôr o espaço: entre as questões; se a coluna tem uma questão inteira só, entre os parágrafos e as alternativas dela
+        let vaos = [...col.children].slice(1);
+        if (!vaos.length && col.firstElementChild?.matches('.questao'))
+          vaos = [...col.firstElementChild.querySelectorAll(':scope > .enunciado > :not(:first-child), :scope > .alts, :scope > .alts > li + li')];
+        if (!vaos.length) continue;
+        const extra = Math.min(sobra / vaos.length, MAX_ESTICA);
+        for (const it of vaos) {
+          const ant = it.previousElementSibling;
+          const antes = ant ? parseFloat(getComputedStyle(ant).marginBottom) || 0 : 0;  // margens entre irmãos se juntam
+          it.style.marginTop = (Math.max(antes, parseFloat(getComputedStyle(it).marginTop) || 0) + extra) + 'px';
+        }
+      }
     }
   }
 }
@@ -203,6 +233,7 @@ export function paginarFolha(palco, folha) {
     }
     f.colocar(b);
   }
+  esticar(f.paginas);
   return f.paginas;
 }
 
