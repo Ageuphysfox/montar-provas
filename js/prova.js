@@ -28,7 +28,8 @@ function aparar(html) {
   });
   return t.innerHTML;
 }
-const limpo = h => aparar(sanitizar(h || '')).replace(/ = /g, '&nbsp;=&nbsp;');  // "q₁ = 20 μC" não se parte no sinal de igual
+// "q₁ = 20 μC" não se parte no sinal de igual, nem "1 000" entre os grupos de algarismos
+const limpo = h => aparar(sanitizar(h || '')).replace(/ = /g, '&nbsp;=&nbsp;').replace(/(\d) (?=\d{3}(?!\d))/g, '$1&nbsp;');
 export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
 

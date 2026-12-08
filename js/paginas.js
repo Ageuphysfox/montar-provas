@@ -2,7 +2,8 @@
 // (no Chrome, colunas dentro de colunas e imagem "ao lado do texto" saíam com coluna vazia e figura longe do texto).
 // Regras: a coluna/página é preenchida até o fim; a questão que não cabe continua
 // na seguinte, cortada só num ponto seguro (entre linhas, nunca no meio de figura, fórmula ou alternativa);
-// título "Questões discursivas" não fica sozinho no pé da página; colunas da última página ficam equilibradas.
+// título "Questões discursivas" não fica sozinho no pé da página; na última página as duas colunas ficam com a
+// mesma altura (pedido do dono, 2026-12-08: espaço em branco só no fim da última página).
 
 export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
 const MM = 96 / 25.4;
@@ -10,6 +11,7 @@ export const UTIL = PAGINA.altura - (8 + 8) * MM;       // altura útil (margens
 const MIN_TRECHO = 60;     // não deixa só uma linha solta no pé da coluna
 
 const caixa = e => e.getBoundingClientRect();
+const SEM_ESPACO = Symbol('sem espaço');
 // altura ocupada na coluna (até o fim do último item, sem a margem de baixo dele)
 const usado = col => (col.lastElementChild ? caixa(col.lastElementChild).bottom - caixa(col).top : 0);
 
@@ -84,9 +86,11 @@ class Fluxo {
     this.folha.append(s);
     this.seg = s;
     this.ci = 0;
+    this.entradas = [];  // o que foi posto nesta faixa: { el, desde } (para refazer no equilíbrio)
   }
   get col() { return this.seg.children[this.ci]; }
-  livre(col) { return UTIL - (caixa(col).top - caixa(this.folha).top); }
+  // espaço até o pé da página; no equilíbrio, também limitado pela altura de coluna em teste (teto)
+  livre(col) { return Math.min(UTIL - (caixa(col).top - caixa(this.folha).top), this.teto ?? Infinity); }
   cabe(col) { return usado(col) <= this.livre(col) + 0.5; }
   // próxima coluna; na última, página nova (levando junto um título que ficaria sozinho no pé)
   avancar() {
@@ -95,15 +99,16 @@ class Fluxo {
     const titulo = ult?.matches('h3.sub') && col.children.length > 1 ? ult : null;
     titulo?.remove();
     if (this.ci < this.ncol - 1) this.ci++;
+    else if (this.teto != null) throw SEM_ESPACO;   // equilíbrio: não cabe nesta altura
     else { this.novaPagina(); this.criarSeg(); }
-    if (titulo) this.col.append(titulo);
+    if (titulo) { this.col.append(titulo); if (!this.entradas.length) this.entradas.push({ el: titulo, desde: 0 }); }
   }
-  colocar(el) {
-    let desde = 0;
+  colocar(el, desde = 0) {
     for (let voltas = 0; voltas < 200; voltas++) {
       const col = this.col;
       const no = desde ? trecho(el, desde) : el;
       col.append(no);
+      if (this.entradas.at(-1)?.el !== el) this.entradas.push({ el, desde });
       if (this.cabe(col)) return;
       const conteudo = desde ? no.firstChild : el;
       const topo = caixa(no).top - caixa(col).top;
@@ -124,23 +129,31 @@ class Fluxo {
       this.avancar();
     }
   }
-  // na última página das colunas, reparte os itens para as duas ficarem com altura parecida
+  // na última página das colunas, deixa as duas colunas com a mesma altura: refaz a faixa com uma altura de
+  // coluna cada vez menor (busca binária) e fica com a menor em que tudo cabe; a questão pode continuar na outra coluna
   equilibrar() {
     if (this.ncol !== 2) return;
+    const entradas = this.entradas.slice();
+    if (!entradas.length) return;
     const [c1, c2] = this.seg.children;
-    const itens = [...c1.children, ...c2.children];
-    const k0 = c1.children.length;
-    if (itens.length < 2) return;
-    const limite = this.livre(c1) + 0.5;
-    let melhor = { k: k0, h: Infinity };
-    for (let k = 1; k <= itens.length; k++) {
-      c1.replaceChildren(...itens.slice(0, k));
-      c2.replaceChildren(...itens.slice(k));
-      const a = usado(c1), b = usado(c2), h = Math.max(a, b);
-      if (a <= limite && b <= limite && h < melhor.h - 0.5) melhor = { k, h };
+    const atual = [[...c1.children], [...c2.children]];
+    const alto = Math.max(usado(c1), usado(c2));
+    const tenta = teto => {
+      c1.replaceChildren(); c2.replaceChildren();
+      this.ci = 0; this.teto = teto; this.entradas = [];
+      try { for (const { el, desde } of entradas) this.colocar(el, desde); return true; }
+      catch (e) { if (e === SEM_ESPACO) return false; throw e; }
+      finally { this.teto = null; }
+    };
+    let lo = alto / 2 - 1, hi = alto, ok = null;
+    for (let i = 0; i < 14 && hi - lo > 1; i++) {
+      const meio = (lo + hi) / 2;
+      if (tenta(meio)) { hi = meio; ok = meio; } else lo = meio;
     }
-    c1.replaceChildren(...itens.slice(0, melhor.k));
-    c2.replaceChildren(...itens.slice(melhor.k));
+    if (ok === null || !tenta(ok)) {  // nada melhor: volta ao que era
+      c1.replaceChildren(...atual[0]); c2.replaceChildren(...atual[1]);
+      this.entradas = entradas;
+    }
   }
 }
 
