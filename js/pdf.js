@@ -27,7 +27,7 @@ function carregarLibs() {
 const embutidas = new Map();
 const comoDataUrl = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 const familias = valor => valor.split(',').map(f => f.trim().replace(/^["']|["']$/g, ''));
-async function fontesUsadas(el) {
+export async function fontesUsadas(el) {
   const usadas = new Set();
   for (const e of [el, ...el.querySelectorAll('*')]) familias(getComputedStyle(e).fontFamily).forEach(f => usadas.add(f));
   const regras = [];
