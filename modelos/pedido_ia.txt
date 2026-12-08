@@ -12,15 +12,17 @@ Regras de qualidade:
 - Varie a letra da resposta correta entre A, B, C, D e E.
 - Resolva cada questão antes de responder e confira todas as contas e a resposta.
 
-Formato da resposta (obrigatório, o texto será lido por um programa):
-- Texto simples, sem markdown: sem asteriscos, sem #, sem tabelas e sem LaTeX.
+Entrega: gere um arquivo do Word (.docx) para eu baixar, com as questões no formato abaixo. No Word, cada linha do formato é um parágrafo; use fonte comum, sem listas automáticas, sem tabelas e sem caixas de texto. Se você não conseguir gerar arquivo, escreva as questões como texto, no mesmo formato.
+
+Formato das questões (obrigatório, o arquivo será lido por um programa):
+- Sem markdown: sem asteriscos, sem # e sem LaTeX.
 - Potências, índices e símbolos com caracteres comuns: m/s², 10⁵, ×, μ, Ω, Δ, θ, °C, v₀.
 - Antes das questões de cada nível, uma linha só com FÁCIL, MÉDIO ou DIFÍCIL.
 - Cada questão começa com o número e parêntese: 1) 2) 3) ... (numeração contínua).
 - Cada alternativa em uma linha própria, começando com A) B) C) D) E).
 - Logo depois da alternativa E, uma linha: Resposta: letra.
 - Uma linha em branco entre as questões. Nenhuma linha do enunciado pode começar com número seguido de parêntese ou de ponto.
-- Não escreva resolução, comentários, título nem nada antes ou depois das questões.
+- No arquivo, não escreva resolução, comentários, título nem nada antes ou depois das questões.
 
 Exemplo do formato:
 FÁCIL
