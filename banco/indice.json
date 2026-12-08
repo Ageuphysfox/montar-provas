@@ -61,5 +61,99 @@
   },
   "anos": "2009–2023",
   "total": 2740
+ },
+ {
+  "nome": "IFTO Graduação",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "ifto-graduacao-matematica.json",
+    "total": 107
+   },
+   "Física": {
+    "arquivo": "ifto-graduacao-fisica.json",
+    "total": 51
+   },
+   "Química": {
+    "arquivo": "ifto-graduacao-quimica.json",
+    "total": 52
+   },
+   "Biologia": {
+    "arquivo": "ifto-graduacao-biologia.json",
+    "total": 56
+   },
+   "História": {
+    "arquivo": "ifto-graduacao-historia.json",
+    "total": 58
+   },
+   "Geografia": {
+    "arquivo": "ifto-graduacao-geografia.json",
+    "total": 59
+   },
+   "Filosofia": {
+    "arquivo": "ifto-graduacao-filosofia.json",
+    "total": 30
+   },
+   "Sociologia": {
+    "arquivo": "ifto-graduacao-sociologia.json",
+    "total": 30
+   },
+   "Língua Portuguesa": {
+    "arquivo": "ifto-graduacao-lingua-portuguesa.json",
+    "total": 56
+   },
+   "Literatura": {
+    "arquivo": "ifto-graduacao-literatura.json",
+    "total": 42
+   },
+   "Inglês": {
+    "arquivo": "ifto-graduacao-ingles.json",
+    "total": 15
+   },
+   "Espanhol": {
+    "arquivo": "ifto-graduacao-espanhol.json",
+    "total": 15
+   }
+  },
+  "anos": "2017–2025",
+  "total": 571
+ },
+ {
+  "nome": "IFTO Técnico Integrado",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "ifto-tecnico-integrado-matematica.json",
+    "total": 74
+   },
+   "Física": {
+    "arquivo": "ifto-tecnico-integrado-fisica.json",
+    "total": 28
+   },
+   "Química": {
+    "arquivo": "ifto-tecnico-integrado-quimica.json",
+    "total": 15
+   },
+   "Biologia": {
+    "arquivo": "ifto-tecnico-integrado-biologia.json",
+    "total": 44
+   },
+   "História": {
+    "arquivo": "ifto-tecnico-integrado-historia.json",
+    "total": 39
+   },
+   "Geografia": {
+    "arquivo": "ifto-tecnico-integrado-geografia.json",
+    "total": 40
+   },
+   "Língua Portuguesa": {
+    "arquivo": "ifto-tecnico-integrado-lingua-portuguesa.json",
+    "total": 65
+   },
+   "Literatura": {
+    "arquivo": "ifto-tecnico-integrado-literatura.json",
+    "total": 4
+   }
+  },
+  "anos": "2017–2026",
+  "total": 309
  }
 ]
