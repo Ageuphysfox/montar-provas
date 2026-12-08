@@ -6,7 +6,7 @@
 
 export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
 const MM = 96 / 25.4;
-export const UTIL = PAGINA.altura - (13 + 15) * MM;     // altura útil (margens 13 mm em cima, 15 mm embaixo)
+export const UTIL = PAGINA.altura - (6 + 7) * MM;       // altura útil (margens 6 mm em cima, 7 mm embaixo; iguais a .pagina-pdf)
 const ALTA = 0.4 * UTIL;   // a partir daqui a questão pode se partir
 const MIN_TRECHO = 60;     // não deixa só uma linha solta no pé da coluna
 

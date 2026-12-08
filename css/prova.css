@@ -6,7 +6,7 @@
 
 .folha {
   --t: 11pt;
-  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 14mm 15mm 16mm;
+  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 6mm 6mm 7mm; /* margens estreitas (pedido do dono: caber mais); 6 mm por causa da área que a impressora não imprime */
   background: #fff; color: #000;
   font: var(--t)/1.38 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif;
   hyphens: auto; -webkit-hyphens: auto;
@@ -23,6 +23,7 @@
 .folha.compacta .sub { margin: 2.5mm 0 1.5mm; }
 .folha p { margin: 0 0 .35em; }
 .folha img { max-width: 100%; height: auto; display: block; margin: .3em auto; }
+.folha img[data-pos=linha] { display: inline; height: 1.35em; width: auto; margin: 0 .12em; vertical-align: middle; }
 .folha .questao { display: flow-root; } /* imagem "ao lado do texto" não invade a questão seguinte */
 .folha ul, .folha ol:not(.alts) { margin: .2em 0 .4em; padding-left: 1.4em; }
 .folha .ML__latex { font-size: 1.02em; }
@@ -45,10 +46,10 @@
 .letra-ampliada .colunas { column-count: auto; column-rule: none; } /* coluna única sem "colunas": com column-count 1 o Chrome corta imagem flutuante na troca de página */
 .questao { break-inside: avoid; page-break-inside: avoid; margin: 0 0 4.2mm; }
 .enunciado { text-align: justify; }
-.enunciado > p:first-of-type:not(:has(img)) { display: inline; }
+.enunciado > p:first-of-type:not(:has(img:not([data-pos=linha]))) { display: inline; }
 .num { font-weight: 700; margin-right: .35em; }
 .pts { font-size: .86em; margin-right: .3em; }
-.enunciado .pts + p:not(:has(img)), .enunciado .num + p:not(:has(img)) { display: inline; }
+.enunciado .pts + p:not(:has(img:not([data-pos=linha]))), .enunciado .num + p:not(:has(img:not([data-pos=linha]))) { display: inline; }
 
 .alts { list-style: none; margin: 1.4mm 0 0; padding: 0; }
 .alts li { display: grid; grid-template-columns: 1.9em 1fr; align-items: baseline; margin: .55mm 0; }
@@ -78,7 +79,7 @@
 
 /* PDF direto (pdf.js + paginas.js): cada página A4 é montada fora da tela e vira imagem */
 .palco-pdf { position: fixed; left: -30000px; top: 0; pointer-events: none; }
-.pagina-pdf { width: 794px; height: 1123px; box-sizing: border-box; padding: 13mm 14mm 15mm; background: #fff; overflow: hidden; }
+.pagina-pdf { width: 794px; height: 1123px; box-sizing: border-box; padding: 6mm 6mm 7mm; background: #fff; overflow: hidden; }
 .pagina-pdf > .folha { width: auto; min-height: 0; padding: 0; display: flow-root; }
 .pagina-pdf .duo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; align-items: start; position: relative; }
 .pagina-pdf .duo::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: .4pt solid #999; }

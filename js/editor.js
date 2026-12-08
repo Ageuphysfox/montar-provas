@@ -10,7 +10,7 @@ const ICONES = {
 };
 
 const TAMANHOS = [['p', 'Pequena'], ['m', 'Média'], ['g', 'Grande'], ['', 'Original']];
-const POSICOES = [['e', 'Esquerda'], ['', 'Centro'], ['d', 'Direita'], ['lado-e', 'Ao lado, à esquerda'], ['lado', 'Ao lado, à direita']];
+const POSICOES = [['e', 'Esquerda'], ['', 'Centro'], ['d', 'Direita'], ['lado-e', 'Ao lado, à esquerda'], ['lado', 'Ao lado, à direita'], ['linha', 'Na linha do texto']];
 
 // Reduz a imagem (≤ 1000 px, ~120 KB) para caber no banco gratuito
 export async function comprimirImagem(blob, lado = 1000, alvo = 160000) {

@@ -1,0 +1,65 @@
+[
+ {
+  "nome": "ENEM",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "enem-matematica.json",
+    "total": 685
+   },
+   "Física": {
+    "arquivo": "enem-fisica.json",
+    "total": 241
+   },
+   "Química": {
+    "arquivo": "enem-quimica.json",
+    "total": 229
+   },
+   "Biologia": {
+    "arquivo": "enem-biologia.json",
+    "total": 215
+   },
+   "História": {
+    "arquivo": "enem-historia.json",
+    "total": 183
+   },
+   "Geografia": {
+    "arquivo": "enem-geografia.json",
+    "total": 255
+   },
+   "Filosofia": {
+    "arquivo": "enem-filosofia.json",
+    "total": 103
+   },
+   "Sociologia": {
+    "arquivo": "enem-sociologia.json",
+    "total": 141
+   },
+   "Língua Portuguesa": {
+    "arquivo": "enem-lingua-portuguesa.json",
+    "total": 287
+   },
+   "Literatura": {
+    "arquivo": "enem-literatura.json",
+    "total": 173
+   },
+   "Inglês": {
+    "arquivo": "enem-ingles.json",
+    "total": 21
+   },
+   "Espanhol": {
+    "arquivo": "enem-espanhol.json",
+    "total": 61
+   },
+   "Arte": {
+    "arquivo": "enem-arte.json",
+    "total": 74
+   },
+   "Educação Física": {
+    "arquivo": "enem-educacao-fisica.json",
+    "total": 72
+   }
+  },
+  "anos": "2009–2023",
+  "total": 2740
+ }
+]

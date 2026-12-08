@@ -96,6 +96,15 @@ main { max-width: 1320px; margin: 0 auto; padding: 1.6rem 1.4rem 5rem; }
 
 /* filtros */
 .filtros { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(130px, 1fr)); gap: .6rem; margin-bottom: 1.2rem; }
+/* banco de questões: um cartão por vestibular, rolando para o lado no celular */
+.vestibulares { display: flex; gap: .6rem; overflow-x: auto; padding: .2rem .1rem .6rem; margin-bottom: .6rem; scroll-snap-type: x mandatory; }
+.vestibulares button { flex: none; scroll-snap-align: start; display: grid; gap: .1rem; text-align: left; min-width: 9.5rem; padding: .65rem .9rem; border-radius: var(--r); border: 1.5px solid var(--linha); background: var(--papel); color: var(--tinta); cursor: pointer; font: inherit; }
+.vestibulares button b { font-size: 1.05rem; }
+.vestibulares button span { font-size: .82rem; color: var(--grafite); }
+.vestibulares button[aria-selected=true] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.vestibulares button[aria-selected=true] span { color: #e0f0e6; }
+.so-ok { display: flex; align-items: center; gap: .45rem; font-size: .92rem; color: var(--grafite); }
+.so-ok input { width: 1.2rem; height: 1.2rem; accent-color: var(--verde); }
 
 /* ---------- questões (tiras de papel) ---------- */
 .lista { display: grid; gap: .9rem; }
@@ -214,6 +223,8 @@ legend { font-weight: 600; color: var(--grafite); font-size: .95em; margin-botto
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado-e] { float: left; width: 40%; max-width: 50%; max-height: none; margin: .15em .9em .3em 0; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado-e][data-tam=p] { width: 28%; }
 :is(.editor .area, .texto-q, .folha) img[data-pos=lado-e][data-tam=g] { width: 50%; }
+/* fórmula ou símbolo que veio como imagem no meio da frase: do tamanho da letra */
+:is(.editor .area, .texto-q, .folha, .alts-q) img[data-pos=linha] { display: inline; float: none; width: auto; max-width: 100%; height: 1.35em; max-height: none; margin: 0 .12em; vertical-align: middle; }
 .editor .area p { margin: 0 0 .4em; }
 .editor .area span.f { display: inline-block; padding: 0 .15em; border-radius: 4px; cursor: pointer; }
 .editor .area span.f:hover, .editor .area span.f:focus { background: var(--verde-claro); outline: 1px dashed var(--verde); }

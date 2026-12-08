@@ -394,47 +394,88 @@ function mostrarCampus() {
 $('c-disciplina').addEventListener('change', buscarCampus);
 ['c-busca', 'c-nivel'].forEach(id => $(id).addEventListener('input', mostrarCampus));
 
-/* ---------- banco ENEM (arquivo estático do próprio site) ---------- */
-const ARQ_ENEM = { 'Física': 'fisica' };
-const enem = { disc: '', lista: [], mostrando: 20 };
+/* ---------- banco de questões de vestibulares (arquivos estáticos do próprio site) ---------- */
+const FONTES = {
+  ENEM: 'Provas do ENEM (INEP), obtidas pelo projeto aberto enem.dev.',
+  padrao: 'Provas públicas divulgadas pela instituição que aplica o vestibular, com o gabarito oficial.',
+};
+const enem = { indice: null, vest: '', disc: '', lista: [], mostrando: 20, cache: {} };
+async function baixarJson(url, aviso) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Não consegui carregar o banco de questões. Tente de novo.');
+  const total = +r.headers.get('content-length') || 0, leitor = r.body.getReader(), partes = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await leitor.read(); if (done) break;
+    partes.push(value); n += value.length;
+    aviso(`Carregando… ${(n / 1048576).toFixed(1)} MB${total ? ' de ' + (total / 1048576).toFixed(1) : ''}`);
+  }
+  return JSON.parse(new TextDecoder().decode(await new Blob(partes).arrayBuffer()));
+}
 const prepararEnem = tentar(async () => {
-  const d = $('e-disciplina').value;
-  if (enem.disc === d) return mostrarEnem();
-  $('lista-enem').innerHTML = '<p class="carregando">Carregando as questões do ENEM…</p>';
-  const r = await fetch(`banco/enem-${ARQ_ENEM[d]}.json`);
-  if (!r.ok) throw new Error('Não consegui carregar o banco ENEM. Tente de novo.');
-  enem.lista = await r.json(); enem.disc = d; enem.mostrando = 20;
-  for (const q of enem.lista) q._texto = textoPuro(q.enunciado + ' ' + q.alternativas.join(' ') + ' ' + q.conteudo).toLowerCase();
-  preencherSelect($('e-assunto'), unicos(enem.lista.map(q => q.conteudo)), 'Todos os assuntos');
-  const anos = [...new Set(enem.lista.map(q => q.ano))].sort((a, b) => b - a);
-  $('e-ano').innerHTML = '<option value="">Todos os anos</option>' + anos.map(a => `<option value="${a}">ENEM ${a}</option>`).join('');
-  mostrarEnem();
+  if (!enem.indice) {
+    enem.indice = await baixarJson('banco/indice.json', () => {});
+    enem.vest = enem.indice[0].nome;
+    desenharVestibulares();
+  }
+  await abrirDisciplina();
 });
+function desenharVestibulares() {
+  $('e-vest').innerHTML = enem.indice.map(v => `<button role="tab" data-vest="${esc(v.nome)}" aria-selected="${v.nome === enem.vest}"><b>${esc(v.nome)}</b><span>${esc(v.anos)} · ${v.total} questões</span></button>`).join('');
+  const v = enem.indice.find(x => x.nome === enem.vest);
+  const atual = $('e-disciplina').value;
+  $('e-disciplina').innerHTML = Object.entries(v.disciplinas).map(([d, x]) => `<option value="${esc(d)}">${esc(d)} (${x.total})</option>`).join('');
+  const pref = [atual, minhas[0]?.disciplina].find(d => d && v.disciplinas[d]);
+  if (pref) $('e-disciplina').value = pref;
+  $('e-fonte').textContent = 'Fonte: ' + (FONTES[v.nome] || FONTES.padrao) + ' O assunto foi separado automaticamente; a etiqueta "Revisar" indica disciplina incerta ou texto que pode ter saído estragado na leitura do PDF: confira antes de usar.';
+}
+async function abrirDisciplina() {
+  const v = enem.indice.find(x => x.nome === enem.vest), d = $('e-disciplina').value, arq = v.disciplinas[d].arquivo;
+  if (enem.disc !== arq) {
+    $('lista-enem').innerHTML = '<p class="carregando" id="e-carregando">Carregando…</p>';
+    let l = enem.cache[arq];
+    if (!l) {
+      l = await baixarJson('banco/' + arq, t => { const c = $('e-carregando'); if (c) c.textContent = t; });
+      for (const q of l) q._texto = textoPuro(q.enunciado + ' ' + q.alternativas.join(' ') + ' ' + q.conteudo).toLowerCase();
+      enem.cache = { [arq]: l }; // guarda só a última, para não pesar no celular
+    }
+    enem.lista = l; enem.disc = arq; enem.mostrando = 20;
+    preencherSelect($('e-assunto'), unicos(l.map(q => q.conteudo)), 'Todos os assuntos');
+    const anos = [...new Set(l.map(q => q.ano))].sort((a, b) => b - a);
+    $('e-ano').innerHTML = '<option value="">Todos os anos</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  }
+  mostrarEnem();
+}
 function mostrarEnem() {
-  const ano = $('e-ano').value;
-  const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => !ano || q.ano === +ano);
+  const ano = $('e-ano').value, so = $('e-ok').checked;
+  const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => (!ano || q.ano === +ano) && (!so || !q.avisos.length));
   $('e-resumo').textContent = `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== enem.lista.length ? ` de ${enem.lista.length}` : ''}.`;
   const usadas = new Set(minhas.map(q => q.copiaDe).filter(Boolean));
+  const naProva = new Set(provaAtual.itens.map(i => porId().get(i.q)?.copiaDe).filter(Boolean));
   $('lista-enem').replaceChildren(...vis.slice(0, enem.mostrando).map(q => {
     const pegar = async () => { // usa a cópia que o professor já tem, para não duplicar
       const ja = minhas.find(m => m.copiaDe === q.id);
       if (ja) return ja;
       const id = await nuvem.copiarQuestao({ ...q, avisos: undefined }); await recarregarQuestoes(); return porId().get(id);
     };
-    const bts = [
+    const bts = naProva.has(q.id) ? [{ texto: 'Tirar da prova', acao: () => { tirarDaProva(minhas.find(m => m.copiaDe === q.id).id); mostrarEnem(); } }] : [
       { texto: 'Pôr na prova', classe: 'principal', acao: async () => { porNaProva([await pegar()]); mostrarEnem(); } },
       { texto: 'Copiar para minhas questões', acao: async () => { await pegar(); mostrarEnem(); toast('Copiada para Minhas questões. Edite à vontade.'); } },
     ];
-    const t = tira(q, bts);
-    if (usadas.has(q.id)) t.querySelector('.meta').insertAdjacentHTML('beforeend', '<span class="etiqueta campus">Já está nas suas questões</span>');
+    const t = tira(q, bts, { naProva: naProva.has(q.id) });
+    if (usadas.has(q.id) && !naProva.has(q.id)) t.querySelector('.meta').insertAdjacentHTML('beforeend', '<span class="etiqueta campus">Já está nas suas questões</span>');
     return t;
   }));
   if (!vis.length) $('lista-enem').innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>';
   $('e-mais').hidden = vis.length <= enem.mostrando;
   $('e-mais').textContent = `Mostrar mais (${vis.length - enem.mostrando} restantes)`;
 }
-$('e-disciplina').addEventListener('change', prepararEnem);
-['e-busca', 'e-assunto', 'e-ano'].forEach(id => $(id).addEventListener('input', () => { enem.mostrando = 20; mostrarEnem(); }));
+$('e-vest').onclick = tentar(async e => {
+  const b = e.target.closest('[data-vest]'); if (!b || b.dataset.vest === enem.vest) return;
+  enem.vest = b.dataset.vest; desenharVestibulares(); await abrirDisciplina();
+});
+$('e-disciplina').addEventListener('change', tentar(abrirDisciplina));
+['e-busca', 'e-assunto', 'e-ano', 'e-ok'].forEach(id => $(id).addEventListener('input', () => { enem.mostrando = 20; mostrarEnem(); }));
 $('e-mais').onclick = () => { enem.mostrando += 20; mostrarEnem(); };
 
 /* ---------- montar prova ---------- */

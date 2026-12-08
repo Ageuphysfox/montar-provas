@@ -63,7 +63,7 @@
       <nav class="abas" role="tablist" aria-label="Seções">
         <button role="tab" data-aba="questoes" aria-selected="true">Minhas questões</button>
         <button role="tab" data-aba="campus" aria-selected="false">Banco do campus</button>
-        <button role="tab" data-aba="enem" aria-selected="false">Banco ENEM</button>
+        <button role="tab" data-aba="enem" aria-selected="false">Banco de questões</button>
         <button role="tab" data-aba="montar" aria-selected="false">Montar prova<span class="conta" id="conta-prova" hidden></span></button>
         <button role="tab" data-aba="provas" aria-selected="false">Minhas provas</button>
       </nav>
@@ -94,21 +94,23 @@
       <div class="lista" id="lista-questoes"></div>
     </section>
 
-    <!-- banco ENEM (arquivos estáticos em banco/, gerados por banco_enem/exportar_site.py) -->
+    <!-- banco de questões de vestibulares (arquivos estáticos em banco/, gerados por banco_enem/exportar_site.py) -->
     <section id="v-enem" role="tabpanel" hidden>
       <div class="cab-tela">
-        <div><h2>Banco ENEM</h2><p>Questões do ENEM de 2009 a 2023, separadas por assunto. A questão entra na prova como cópia nas suas questões, com "(ENEM ano)" no início.</p></div>
+        <div><h2>Banco de questões</h2><p>Questões de vestibulares, separadas por disciplina e assunto. A questão entra na prova como cópia nas suas questões, com a fonte no início, por exemplo "(ENEM 2019)".</p></div>
       </div>
+      <div class="vestibulares" id="e-vest" role="tablist" aria-label="Vestibular"></div>
       <div class="filtros">
-        <input type="search" id="e-busca" placeholder="Procurar (ex.: chuveiro, lente)" aria-label="Procurar no banco ENEM">
-        <select id="e-disciplina" aria-label="Disciplina"><option>Física</option></select>
+        <input type="search" id="e-busca" placeholder="Procurar (ex.: chuveiro, lente)" aria-label="Procurar no banco de questões">
+        <select id="e-disciplina" aria-label="Disciplina"></select>
         <select id="e-assunto" aria-label="Assunto"><option value="">Todos os assuntos</option></select>
         <select id="e-ano" aria-label="Ano"><option value="">Todos os anos</option></select>
+        <label class="so-ok"><input type="checkbox" id="e-ok"> Esconder as marcadas "Revisar"</label>
       </div>
       <p class="ajuda" id="e-resumo"></p>
       <div class="lista" id="lista-enem"></div>
       <button class="bt" id="e-mais" hidden style="margin:1rem auto 0;display:block">Mostrar mais</button>
-      <p class="ajuda" style="margin-top:1.2rem">Fonte: provas do ENEM (INEP), obtidas pelo projeto aberto enem.dev. O assunto foi separado automaticamente; a etiqueta "Revisar" indica disciplina incerta ou texto que pode ter saído estragado na leitura do PDF: confira antes de usar.</p>
+      <p class="ajuda" style="margin-top:1.2rem" id="e-fonte"></p>
     </section>
 
     <!-- banco do campus -->
