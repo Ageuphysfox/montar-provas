@@ -92,6 +92,7 @@ function mostrarAba(nome) {
   if (nome === 'montar') atualizarPrevia(true);
   if (nome === 'provas') carregarProvas();
   if (nome === 'campus') prepararCampus();
+  if (nome === 'enem') prepararEnem();
   scrollTo({ top: 0 });
 }
 document.querySelector('.abas').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) mostrarAba(b.dataset.aba); };
@@ -392,6 +393,49 @@ function mostrarCampus() {
 }
 $('c-disciplina').addEventListener('change', buscarCampus);
 ['c-busca', 'c-nivel'].forEach(id => $(id).addEventListener('input', mostrarCampus));
+
+/* ---------- banco ENEM (arquivo estático do próprio site) ---------- */
+const ARQ_ENEM = { 'Física': 'fisica' };
+const enem = { disc: '', lista: [], mostrando: 20 };
+const prepararEnem = tentar(async () => {
+  const d = $('e-disciplina').value;
+  if (enem.disc === d) return mostrarEnem();
+  $('lista-enem').innerHTML = '<p class="carregando">Carregando as questões do ENEM…</p>';
+  const r = await fetch(`banco/enem-${ARQ_ENEM[d]}.json`);
+  if (!r.ok) throw new Error('Não consegui carregar o banco ENEM. Tente de novo.');
+  enem.lista = await r.json(); enem.disc = d; enem.mostrando = 20;
+  for (const q of enem.lista) q._texto = textoPuro(q.enunciado + ' ' + q.alternativas.join(' ') + ' ' + q.conteudo).toLowerCase();
+  preencherSelect($('e-assunto'), unicos(enem.lista.map(q => q.conteudo)), 'Todos os assuntos');
+  const anos = [...new Set(enem.lista.map(q => q.ano))].sort((a, b) => b - a);
+  $('e-ano').innerHTML = '<option value="">Todos os anos</option>' + anos.map(a => `<option value="${a}">ENEM ${a}</option>`).join('');
+  mostrarEnem();
+});
+function mostrarEnem() {
+  const ano = $('e-ano').value;
+  const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => !ano || q.ano === +ano);
+  $('e-resumo').textContent = `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== enem.lista.length ? ` de ${enem.lista.length}` : ''}.`;
+  const usadas = new Set(minhas.map(q => q.copiaDe).filter(Boolean));
+  $('lista-enem').replaceChildren(...vis.slice(0, enem.mostrando).map(q => {
+    const pegar = async () => { // usa a cópia que o professor já tem, para não duplicar
+      const ja = minhas.find(m => m.copiaDe === q.id);
+      if (ja) return ja;
+      const id = await nuvem.copiarQuestao({ ...q, avisos: undefined }); await recarregarQuestoes(); return porId().get(id);
+    };
+    const bts = [
+      { texto: 'Pôr na prova', classe: 'principal', acao: async () => { porNaProva([await pegar()]); mostrarEnem(); } },
+      { texto: 'Copiar para minhas questões', acao: async () => { await pegar(); mostrarEnem(); toast('Copiada para Minhas questões. Edite à vontade.'); } },
+    ];
+    const t = tira(q, bts);
+    if (usadas.has(q.id)) t.querySelector('.meta').insertAdjacentHTML('beforeend', '<span class="etiqueta campus">Já está nas suas questões</span>');
+    return t;
+  }));
+  if (!vis.length) $('lista-enem').innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>';
+  $('e-mais').hidden = vis.length <= enem.mostrando;
+  $('e-mais').textContent = `Mostrar mais (${vis.length - enem.mostrando} restantes)`;
+}
+$('e-disciplina').addEventListener('change', prepararEnem);
+['e-busca', 'e-assunto', 'e-ano'].forEach(id => $(id).addEventListener('input', () => { enem.mostrando = 20; mostrarEnem(); }));
+$('e-mais').onclick = () => { enem.mostrando += 20; mostrarEnem(); };
 
 /* ---------- montar prova ---------- */
 function novaProva() {
