@@ -437,7 +437,7 @@ async function abrirDisciplina() {
     let l = enem.cache[arq];
     if (!l) {
       l = await baixarJson('banco/' + arq, t => { const c = $('e-carregando'); if (c) c.textContent = t; });
-      for (const q of l) q._texto = textoPuro(q.enunciado + ' ' + q.alternativas.join(' ') + ' ' + q.conteudo).toLowerCase();
+      for (const q of l) q._texto = (textoPuro(q.enunciado + ' ' + q.alternativas.join(' ') + ' ' + q.conteudo) + ' ' + (q.busca || '')).toLowerCase(); // busca: texto de questão guardada como recorte
       enem.cache = { [arq]: l }; // guarda só a última, para não pesar no celular
     }
     enem.lista = l; enem.disc = arq; enem.mostrando = 20;
@@ -449,7 +449,7 @@ async function abrirDisciplina() {
 }
 function mostrarEnem() {
   const ano = $('e-ano').value, so = $('e-ok').checked;
-  const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => (!ano || q.ano === +ano) && (!so || !q.avisos.length));
+  const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => (!ano || q.ano === +ano) && (!so || !q.avisos.some(a => !a.includes('disciplina incerta'))));
   $('e-resumo').textContent = `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== enem.lista.length ? ` de ${enem.lista.length}` : ''}.`;
   const usadas = new Set(minhas.map(q => q.copiaDe).filter(Boolean));
   const naProva = new Set(provaAtual.itens.map(i => porId().get(i.q)?.copiaDe).filter(Boolean));

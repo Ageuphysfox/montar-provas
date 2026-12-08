@@ -8,7 +8,7 @@
    },
    "Física": {
     "arquivo": "enem-fisica.json",
-    "total": 241
+    "total": 240
    },
    "Química": {
     "arquivo": "enem-quimica.json",
@@ -60,7 +60,66 @@
    }
   },
   "anos": "2009–2023",
-  "total": 2740
+  "total": 2739
+ },
+ {
+  "nome": "Fuvest (USP)",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "fuvest-usp-matematica.json",
+    "total": 179
+   },
+   "Física": {
+    "arquivo": "fuvest-usp-fisica.json",
+    "total": 150
+   },
+   "Química": {
+    "arquivo": "fuvest-usp-quimica.json",
+    "total": 119
+   },
+   "Biologia": {
+    "arquivo": "fuvest-usp-biologia.json",
+    "total": 98
+   },
+   "História": {
+    "arquivo": "fuvest-usp-historia.json",
+    "total": 93
+   },
+   "Geografia": {
+    "arquivo": "fuvest-usp-geografia.json",
+    "total": 130
+   },
+   "Filosofia": {
+    "arquivo": "fuvest-usp-filosofia.json",
+    "total": 22
+   },
+   "Sociologia": {
+    "arquivo": "fuvest-usp-sociologia.json",
+    "total": 26
+   },
+   "Língua Portuguesa": {
+    "arquivo": "fuvest-usp-lingua-portuguesa.json",
+    "total": 57
+   },
+   "Literatura": {
+    "arquivo": "fuvest-usp-literatura.json",
+    "total": 82
+   },
+   "Inglês": {
+    "arquivo": "fuvest-usp-ingles.json",
+    "total": 52
+   },
+   "Arte": {
+    "arquivo": "fuvest-usp-arte.json",
+    "total": 9
+   },
+   "Educação Física": {
+    "arquivo": "fuvest-usp-educacao-fisica.json",
+    "total": 9
+   }
+  },
+  "anos": "2011–2025",
+  "total": 1026
  },
  {
   "nome": "IFTO Graduação",
@@ -157,6 +216,61 @@
   "total": 309
  },
  {
+  "nome": "UERJ",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "uerj-matematica.json",
+    "total": 59
+   },
+   "Física": {
+    "arquivo": "uerj-fisica.json",
+    "total": 34
+   },
+   "Química": {
+    "arquivo": "uerj-quimica.json",
+    "total": 29
+   },
+   "Biologia": {
+    "arquivo": "uerj-biologia.json",
+    "total": 24
+   },
+   "História": {
+    "arquivo": "uerj-historia.json",
+    "total": 21
+   },
+   "Geografia": {
+    "arquivo": "uerj-geografia.json",
+    "total": 25
+   },
+   "Filosofia": {
+    "arquivo": "uerj-filosofia.json",
+    "total": 10
+   },
+   "Sociologia": {
+    "arquivo": "uerj-sociologia.json",
+    "total": 9
+   },
+   "Língua Portuguesa": {
+    "arquivo": "uerj-lingua-portuguesa.json",
+    "total": 11
+   },
+   "Literatura": {
+    "arquivo": "uerj-literatura.json",
+    "total": 31
+   },
+   "Arte": {
+    "arquivo": "uerj-arte.json",
+    "total": 11
+   },
+   "Educação Física": {
+    "arquivo": "uerj-educacao-fisica.json",
+    "total": 2
+   }
+  },
+  "anos": "2024–2026",
+  "total": 266
+ },
+ {
   "nome": "UFT/UFNT",
   "disciplinas": {
    "Matemática": {
@@ -193,11 +307,11 @@
    },
    "Língua Portuguesa": {
     "arquivo": "uft-ufnt-lingua-portuguesa.json",
-    "total": 46
+    "total": 45
    },
    "Literatura": {
     "arquivo": "uft-ufnt-literatura.json",
-    "total": 17
+    "total": 18
    },
    "Inglês": {
     "arquivo": "uft-ufnt-ingles.json",
@@ -210,6 +324,124 @@
   },
   "anos": "2019–2024",
   "total": 333
+ },
+ {
+  "nome": "Unesp",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "unesp-matematica.json",
+    "total": 37
+   },
+   "Física": {
+    "arquivo": "unesp-fisica.json",
+    "total": 36
+   },
+   "Química": {
+    "arquivo": "unesp-quimica.json",
+    "total": 20
+   },
+   "Biologia": {
+    "arquivo": "unesp-biologia.json",
+    "total": 32
+   },
+   "História": {
+    "arquivo": "unesp-historia.json",
+    "total": 23
+   },
+   "Geografia": {
+    "arquivo": "unesp-geografia.json",
+    "total": 25
+   },
+   "Filosofia": {
+    "arquivo": "unesp-filosofia.json",
+    "total": 9
+   },
+   "Sociologia": {
+    "arquivo": "unesp-sociologia.json",
+    "total": 16
+   },
+   "Língua Portuguesa": {
+    "arquivo": "unesp-lingua-portuguesa.json",
+    "total": 10
+   },
+   "Literatura": {
+    "arquivo": "unesp-literatura.json",
+    "total": 29
+   },
+   "Inglês": {
+    "arquivo": "unesp-ingles.json",
+    "total": 21
+   },
+   "Arte": {
+    "arquivo": "unesp-arte.json",
+    "total": 11
+   },
+   "Educação Física": {
+    "arquivo": "unesp-educacao-fisica.json",
+    "total": 1
+   }
+  },
+  "anos": "2025–2026",
+  "total": 270
+ },
+ {
+  "nome": "Unicamp",
+  "disciplinas": {
+   "Matemática": {
+    "arquivo": "unicamp-matematica.json",
+    "total": 59
+   },
+   "Física": {
+    "arquivo": "unicamp-fisica.json",
+    "total": 46
+   },
+   "Química": {
+    "arquivo": "unicamp-quimica.json",
+    "total": 28
+   },
+   "Biologia": {
+    "arquivo": "unicamp-biologia.json",
+    "total": 50
+   },
+   "História": {
+    "arquivo": "unicamp-historia.json",
+    "total": 38
+   },
+   "Geografia": {
+    "arquivo": "unicamp-geografia.json",
+    "total": 51
+   },
+   "Filosofia": {
+    "arquivo": "unicamp-filosofia.json",
+    "total": 10
+   },
+   "Sociologia": {
+    "arquivo": "unicamp-sociologia.json",
+    "total": 22
+   },
+   "Língua Portuguesa": {
+    "arquivo": "unicamp-lingua-portuguesa.json",
+    "total": 32
+   },
+   "Literatura": {
+    "arquivo": "unicamp-literatura.json",
+    "total": 27
+   },
+   "Inglês": {
+    "arquivo": "unicamp-ingles.json",
+    "total": 33
+   },
+   "Arte": {
+    "arquivo": "unicamp-arte.json",
+    "total": 4
+   },
+   "Educação Física": {
+    "arquivo": "unicamp-educacao-fisica.json",
+    "total": 9
+   }
+  },
+  "anos": "2020–2026",
+  "total": 409
  },
  {
   "nome": "Unitins",
