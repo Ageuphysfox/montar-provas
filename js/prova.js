@@ -28,7 +28,7 @@ function aparar(html) {
   });
   return t.innerHTML;
 }
-const limpo = h => aparar(sanitizar(h || ''));
+const limpo = h => aparar(sanitizar(h || '')).replace(/ = /g, '&nbsp;=&nbsp;');  // "q₁ = 20 μC" não se parte no sinal de igual
 export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
 
@@ -95,7 +95,7 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanh
   const obj = ord.filter(i => i.q.tipo === 'objetiva');
   const disc = ord.filter(i => i.q.tipo !== 'objetiva');
   const folha = document.createElement('article');
-  folha.className = `folha letra-${prova.letra || 'normal'}`;
+  folha.className = `folha letra-${prova.letra || 'normal'}`; folha.lang = 'pt-BR';
   if (compacta) folha.classList.add('compacta'); // espaços menores (paginas.js, para caber em menos folhas)
   if (tamanho) folha.style.setProperty('--t', tamanho + 'pt'); // letra diminuída para caber em menos folhas (paginas.js)
   const img = !gabarito && obj.length ? imagemCartao(obj.length) : null;

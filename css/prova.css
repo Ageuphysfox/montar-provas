@@ -6,7 +6,7 @@
 
 .folha {
   --t: 11pt;
-  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 6mm 6mm 7mm; /* margens estreitas (pedido do dono: caber mais); 6 mm por causa da área que a impressora não imprime */
+  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 8mm; /* margens de 0,8 cm (pedido do dono) */
   background: #fff; color: #000;
   font: var(--t)/1.38 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif;
   hyphens: auto; -webkit-hyphens: auto;
@@ -83,7 +83,7 @@
 
 /* PDF direto (pdf.js + paginas.js): cada página A4 é montada fora da tela e vira imagem */
 .palco-pdf { position: fixed; left: -30000px; top: 0; pointer-events: none; }
-.pagina-pdf { width: 794px; height: 1123px; box-sizing: border-box; padding: 6mm 6mm 7mm; background: #fff; overflow: hidden; }
+.pagina-pdf { width: 794px; height: 1123px; box-sizing: border-box; padding: 8mm; background: #fff; overflow: hidden; }
 .pagina-pdf > .folha { width: auto; min-height: 0; padding: 0; display: flow-root; }
 .pagina-pdf .duo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; align-items: start; position: relative; }
 .pagina-pdf .duo::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: .4pt solid #999; }
