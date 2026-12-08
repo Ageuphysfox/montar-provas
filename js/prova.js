@@ -57,11 +57,12 @@ const campoCurso = c => c.curso ? ` <span class="curso">${esc(c.curso)}</span>` 
 function cabecalho(c, titulo, gabarito, comCartao, versao) {
   const linha = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
-  const curso = [c.disciplina, c.serie, c.etapa].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ');
+  // cada item inteiro; com letra grande a linha quebra depois de uma barra, nunca no meio de "1º Ano"
+  const curso = [c.disciplina, c.serie, c.etapa].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join('&nbsp;| ');
   const data = c.data ? new Date(c.data + 'T12:00').toLocaleDateString('pt-BR') : '&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
   return `<table class="cab">
     ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
-    ${linha(`<div class="linha-curso"><span>${curso ? curso + ' &nbsp;|&nbsp; ' : ''}<b>Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'} &nbsp;|&nbsp; <b>Nota:</b>`)}
+    ${linha(`<div class="linha-curso"><span>${curso ? curso + '&nbsp;| ' : ''}<b class="nw">Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'}&nbsp;| <b class="nw">Nota:</b>`)}
     ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Data:</b> ${data}`)}
     ${!comCartao ? `<tr class="nome"><td colspan="2"><b>Nome:</b></td></tr>` : ''}
   </table>`;
