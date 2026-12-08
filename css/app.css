@@ -103,6 +103,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 1.6rem 1.4rem 5rem; }
 .vestibulares button span { font-size: .82rem; color: var(--grafite); }
 .vestibulares button[aria-selected=true] { background: var(--verde); border-color: var(--verde); color: #fff; }
 .vestibulares button[aria-selected=true] span { color: #e0f0e6; }
+#v-enem .filtros { grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(120px, 1fr)); }
+#v-enem .so-ok { grid-column: 1 / -1; }
 .so-ok { display: flex; align-items: center; gap: .45rem; font-size: .92rem; color: var(--grafite); }
 .so-ok input { width: 1.2rem; height: 1.2rem; accent-color: var(--verde); }
 
@@ -253,6 +255,7 @@ math-field { width: 100%; font-size: 1.6rem; padding: .5rem; border: 1.5px solid
   .previa-col { position: static; }
   .previa { height: 70vh; }
   .filtros { grid-template-columns: 1fr 1fr; }
+  #v-enem .filtros { grid-template-columns: 1fr 1fr; }
   .filtros input[type=search] { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {

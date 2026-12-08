@@ -122,19 +122,19 @@
   "disciplinas": {
    "Matemática": {
     "arquivo": "ifto-tecnico-integrado-matematica.json",
-    "total": 83
+    "total": 74
    },
    "Física": {
     "arquivo": "ifto-tecnico-integrado-fisica.json",
-    "total": 24
+    "total": 28
    },
    "Química": {
     "arquivo": "ifto-tecnico-integrado-quimica.json",
-    "total": 13
+    "total": 15
    },
    "Biologia": {
     "arquivo": "ifto-tecnico-integrado-biologia.json",
-    "total": 41
+    "total": 44
    },
    "História": {
     "arquivo": "ifto-tecnico-integrado-historia.json",

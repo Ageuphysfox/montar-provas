@@ -421,7 +421,8 @@ const prepararEnem = tentar(async () => {
   await abrirDisciplina();
 });
 function desenharVestibulares() {
-  $('e-vest').innerHTML = enem.indice.map(v => `<button role="tab" data-vest="${esc(v.nome)}" aria-selected="${v.nome === enem.vest}"><b>${esc(v.nome)}</b><span>${esc(v.anos)} · ${v.total} questões</span></button>`).join('');
+  $('e-vest').innerHTML = enem.indice.map(v => `<option value="${esc(v.nome)}">${esc(v.nome)} ${esc(v.anos)} (${v.total})</option>`).join('');
+  $('e-vest').value = enem.vest;
   const v = enem.indice.find(x => x.nome === enem.vest);
   const atual = $('e-disciplina').value;
   $('e-disciplina').innerHTML = Object.entries(v.disciplinas).map(([d, x]) => `<option value="${esc(d)}">${esc(d)} (${x.total})</option>`).join('');
@@ -470,10 +471,9 @@ function mostrarEnem() {
   $('e-mais').hidden = vis.length <= enem.mostrando;
   $('e-mais').textContent = `Mostrar mais (${vis.length - enem.mostrando} restantes)`;
 }
-$('e-vest').onclick = tentar(async e => {
-  const b = e.target.closest('[data-vest]'); if (!b || b.dataset.vest === enem.vest) return;
-  enem.vest = b.dataset.vest; desenharVestibulares(); await abrirDisciplina();
-});
+$('e-vest').addEventListener('change', tentar(async () => {
+  enem.vest = $('e-vest').value; desenharVestibulares(); await abrirDisciplina();
+}));
 $('e-disciplina').addEventListener('change', tentar(abrirDisciplina));
 ['e-busca', 'e-assunto', 'e-ano', 'e-ok'].forEach(id => $(id).addEventListener('input', () => { enem.mostrando = 20; mostrarEnem(); }));
 $('e-mais').onclick = () => { enem.mostrando += 20; mostrarEnem(); };
