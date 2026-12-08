@@ -307,6 +307,22 @@ const lerImportacao = tentar(async () => {
   } finally { $('imp-ler').disabled = false; $('imp-ler').textContent = 'Ler questões'; arquivoEscolhido = null; }
 });
 
+// pedido para a IA (texto em modelos/pedido_ia.txt e modelos/estilos_ia.json, os mesmos do Word)
+$('ia-copiar').onclick = tentar(async () => {
+  const [texto, estilos] = await Promise.all([
+    fetch('modelos/pedido_ia.txt').then(r => r.text()), fetch('modelos/estilos_ia.json').then(r => r.json())]);
+  const n = id => Math.max(0, Math.min(30, parseInt($(id).value, 10) || 0));
+  const f = n('ia-f'), m = n('ia-m'), d = n('ia-d');
+  if (f + m + d === 0) throw new Error('Escolha quantas questões fáceis, médias e difíceis.');
+  const v = id => $(id).value.trim();
+  if (!v('imp-conteudo')) { $('imp-conteudo').focus(); throw new Error('Escreva o assunto em Conteúdo (logo abaixo).'); }
+  const campos = { DISCIPLINA: v('imp-disciplina') || 'Física', SERIE: v('imp-serie') || '1º ano', ASSUNTO: v('imp-conteudo'),
+    N: f + m + d, F: f, M: m, D: d, ESTILO: estilos[$('ia-estilo').value][1] };
+  const pedido = texto.replace(/\{(\w+)\}/g, (x, k) => (k in campos ? campos[k] : x));
+  await navigator.clipboard.writeText(pedido);
+  toast('Pedido copiado. Cole no ChatGPT, Gemini ou Claude.');
+});
+
 const naImagem = q => (q.avisos || []).some(a => /alternativas estão na imagem/.test(a));
 function mostrarConferencia(avisos) {
   const alvo = $('imp-passo2');

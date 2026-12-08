@@ -8,14 +8,16 @@
 export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
 const MM = 96 / 25.4;
 export const UTIL = PAGINA.altura - (8 + 8) * MM;       // altura útil (margens 8 mm em cima e embaixo; iguais a .pagina-pdf)
-const MIN_TRECHO = 60;     // não deixa só uma linha solta no pé da coluna
+const MIN_TRECHO = 40;     // não deixa só uma linha solta no pé da coluna (2 linhas, no mínimo)
+const ENCOLHE = 0.5;       // figura que não cabe no fim da coluna pode diminuir até a metade para caber
 
 const caixa = e => e.getBoundingClientRect();
 const SEM_ESPACO = Symbol('sem espaço');
 // altura ocupada na coluna (até o fim do último item, sem a margem de baixo dele)
 const usado = col => (col.lastElementChild ? caixa(col.lastElementChild).bottom - caixa(col).top : 0);
 
-// pedaços que não podem ser cortados: linhas de texto, figuras, fórmulas, alternativas, quadro, linhas de resposta
+// pedaços que não podem ser cortados: linhas de texto, figuras, fórmulas, quadro, linhas de resposta
+// (alternativa longa pode continuar na outra coluna, entre uma linha e outra)
 function blocosInteiros(conteudo, base) {
   const r = document.createRange(), lista = [];
   const tw = document.createTreeWalker(conteudo, NodeFilter.SHOW_TEXT);
@@ -24,7 +26,7 @@ function blocosInteiros(conteudo, base) {
     r.selectNodeContents(t);
     for (const x of r.getClientRects()) lista.push([x.top - base, x.bottom - base]);
   }
-  conteudo.querySelectorAll('img, .ML__latex, li, .quadro, .pauta > div, table, svg, canvas').forEach(e => {
+  conteudo.querySelectorAll('img, .ML__latex, .alts .letra, .quadro, .pauta > div, table, svg, canvas').forEach(e => {
     const x = caixa(e);
     if (x.height) lista.push([x.top - base, x.bottom - base]);
   });
@@ -118,6 +120,7 @@ class Fluxo {
       // pedido do dono (2026-12-08): só passa para a próxima coluna/página depois de encher esta; a questão
       // que não cabe continua na seguinte, cortada num ponto seguro (nunca no meio de figura ou alternativa)
       let y = pontoDeCorte(conteudo, desde + (cheia ? 1 : MIN_TRECHO), desde + espaco);
+      if (this.teto == null && this.encolher(el, conteudo, y ?? desde, desde + espaco)) { no.remove(); continue; }
       if (y === null && cheia) y = desde + espaco;               // nem numa página inteira cabe: corta assim mesmo
       if (y === null) { no.remove(); this.avancar(); continue; }
       // corta: este pedaço fica aqui com altura fixa; o resto segue na próxima coluna
@@ -128,6 +131,21 @@ class Fluxo {
       if (desde >= inteiro - 0.5) return;
       this.avancar();
     }
+  }
+  // figura que começa no espaço livre mas não cabe até o pé: diminui (até ENCOLHE) para caber, em vez de deixar branco
+  encolher(el, conteudo, ate, fim) {
+    if (fim - ate < 40) return false;
+    const base = caixa(conteudo).top;
+    const imgs = [...conteudo.querySelectorAll('img:not([data-pos=linha])')];
+    const k = imgs.findIndex(im => { const r = caixa(im); return r.top - base >= ate - 2 && r.top - base < fim - 30 && r.bottom - base > fim; });
+    if (k < 0) return false;
+    const orig = el.querySelectorAll('img:not([data-pos=linha])')[k];
+    if (!orig || orig.dataset.encolhida) return false;
+    const r = caixa(imgs[k]), alvo = fim - (r.top - base) - 6;
+    if (alvo < ENCOLHE * r.height) return false;
+    Object.assign(orig.style, { height: alvo + 'px', width: 'auto', maxHeight: 'none', maxWidth: '100%' });
+    orig.dataset.encolhida = '1';
+    return true;
   }
   // na última página das colunas, deixa as duas colunas com a mesma altura: refaz a faixa com uma altura de
   // coluna cada vez menor (busca binária) e fica com a menor em que tudo cabe; a questão pode continuar na outra coluna

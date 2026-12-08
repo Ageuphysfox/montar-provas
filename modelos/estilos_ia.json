@@ -1,0 +1,5 @@
+{
+ "enem": ["ENEM", "no padrão do ENEM. Cada questão parte de um texto-base (trecho de reportagem, situação do cotidiano, resultado de pesquisa, dados de tabela ou gráfico descritos em texto) e termina com um comando claro. Avalia interpretação e aplicação do conceito em situações reais, não memorização."],
+ "vestibular": ["Vestibulares", "no padrão dos grandes vestibulares (Fuvest, Unicamp, Unesp, UERJ, UFT). Enunciado contextualizado e preciso, com dados numéricos quando couber, exigindo domínio do conteúdo e várias etapas de raciocínio. Inclua algumas questões com afirmações I, II e III e alternativas do tipo \"I e II, apenas\"."],
+ "misto": ["ENEM e vestibulares", "metade no padrão do ENEM (texto-base com situação real, dados para interpretar e um comando claro) e metade no padrão dos grandes vestibulares (Fuvest, Unicamp, Unesp, UFT: enunciado preciso, várias etapas de raciocínio, algumas com afirmações I, II e III)."]
+}

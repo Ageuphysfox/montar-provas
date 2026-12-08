@@ -1,0 +1,42 @@
+Você é professor de {DISCIPLINA} do ensino médio e elabora questões para provas. Crie {N} questões inéditas de múltipla escolha sobre {ASSUNTO}, para alunos do {SERIE}.
+
+Quantidade por nível: {F} fáceis, {M} médias e {D} difíceis.
+
+Modelo das questões: {ESTILO}
+
+Regras de qualidade:
+- Enunciado bem elaborado e contextualizado: uma situação concreta (de preferência do Brasil), com os dados necessários, exigindo interpretação e mais de uma etapa de raciocínio. Nada de perguntas diretas de definição.
+- 5 alternativas (A a E), só uma correta. As erradas devem ser plausíveis e vir dos erros comuns dos alunos (fórmula trocada, unidade esquecida, conta pela metade, interpretação apressada do texto).
+- Linguagem clara, adequada à série. Em Física, use g = 10 m/s² e unidades do SI.
+- Não use figuras. Se precisar de gráfico ou tabela, descreva os dados no próprio texto.
+- Varie a letra da resposta correta entre A, B, C, D e E.
+- Resolva cada questão antes de responder e confira todas as contas e a resposta.
+
+Formato da resposta (obrigatório, o texto será lido por um programa):
+- Texto simples, sem markdown: sem asteriscos, sem #, sem tabelas e sem LaTeX.
+- Potências, índices e símbolos com caracteres comuns: m/s², 10⁵, ×, μ, Ω, Δ, θ, °C, v₀.
+- Antes das questões de cada nível, uma linha só com FÁCIL, MÉDIO ou DIFÍCIL.
+- Cada questão começa com o número e parêntese: 1) 2) 3) ... (numeração contínua).
+- Cada alternativa em uma linha própria, começando com A) B) C) D) E).
+- Logo depois da alternativa E, uma linha: Resposta: letra.
+- Uma linha em branco entre as questões. Nenhuma linha do enunciado pode começar com número seguido de parêntese ou de ponto.
+- Não escreva resolução, comentários, título nem nada antes ou depois das questões.
+
+Exemplo do formato:
+FÁCIL
+1) Enunciado da questão, com a situação e os dados.
+A) alternativa
+B) alternativa
+C) alternativa
+D) alternativa
+E) alternativa
+Resposta: C
+
+MÉDIO
+2) Enunciado da questão...
+A) ...
+B) ...
+C) ...
+D) ...
+E) ...
+Resposta: A

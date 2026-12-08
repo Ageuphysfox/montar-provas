@@ -325,6 +325,21 @@
         <li>Questão sem alternativas vira discursiva.</li>
       </ul>
     </details>
+    <details id="imp-ia">
+      <summary style="cursor:pointer;font-weight:600">Criar questões com IA (ChatGPT, Gemini, Claude) no modelo ENEM e vestibulares</summary>
+      <p class="ajuda">Preencha Disciplina, Série e Conteúdo (logo abaixo), escolha o modelo e as quantidades e clique em <b>Copiar pedido</b>. Cole na IA, confira o que ela devolver e cole a resposta em <b>Colar texto</b> (ou no modelo do Word e importe o arquivo).</p>
+      <div class="grade-campos ia-campos">
+        <label class="campo"><span>Modelo</span><select id="ia-estilo"><option value="misto">ENEM e vestibulares</option><option value="enem">ENEM</option><option value="vestibular">Vestibulares</option></select></label>
+        <label class="campo"><span>Fáceis</span><input type="number" id="ia-f" min="0" max="30" value="3"></label>
+        <label class="campo"><span>Médias</span><input type="number" id="ia-m" min="0" max="30" value="5"></label>
+        <label class="campo"><span>Difíceis</span><input type="number" id="ia-d" min="0" max="30" value="2"></label>
+      </div>
+      <div class="acoes" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0">
+        <button type="button" class="bt principal" id="ia-copiar">Copiar pedido</button>
+        <a class="bt" href="modelos/Pedido_para_IA.docx" download>Pedido em Word</a>
+        <a class="bt" href="modelos/Modelo_questoes.docx" download>Modelo do Word</a>
+      </div>
+    </details>
     <div class="grade-campos">
       <label class="campo"><span>Disciplina de todas</span><input type="text" id="imp-disciplina" list="dl-disciplinas"></label>
       <label class="campo"><span>Série</span><input type="text" id="imp-serie" list="dl-series"></label>
