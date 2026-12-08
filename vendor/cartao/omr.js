@@ -239,8 +239,20 @@ function decide(f) {
   return { mark: '', check: m1 >= 0.1 };
 }
 
+// Verdadeiro ou falso: a linha só tem as duas primeiras bolinhas (V no lugar da A, F no da B).
+const VF = ['V', 'F'];
+function decideRow(f, vf) {
+  if (!vf) return decide(f);
+  const d = decide(f.slice(0, 2));
+  if (d.mark === 'A' || d.mark === 'B') d.mark = VF[LETTERS.indexOf(d.mark)];
+  return d;
+}
+// posição (0–4) da marca A–E, V ou F na linha
+const markIndex = m => VF.includes(m) ? VF.indexOf(m) : LETTERS.indexOf(m);
+
 // nq = questões da prova; um cartão de outro tamanho é recusado (ok: false, com rows)
-function readCard(rgba, w, h, nq = NQ, limiares = [0.72, 0.82, 0.62]) {
+// vf[i] = true quando a questão i é de verdadeiro ou falso
+function readCard(rgba, w, h, nq = NQ, limiares = [0.72, 0.82, 0.62], vf = []) {
   const g = toGray(rgba, w * h);
   for (const k of limiares) {
     const bin = binarize(g, w, h, k);
@@ -248,7 +260,7 @@ function readCard(rgba, w, h, nq = NQ, limiares = [0.72, 0.82, 0.62]) {
     if (found) {
       if (found.rows !== rowsFor(nq)) return { ok: false, rows: found.rows };
       const fills = readBubbles(g, w, h, found.H, found.rows);
-      return { ok: true, H: found.H, rows: found.rows, ch: cardHeight(found.rows), fills, answers: fills.map(decide) };
+      return { ok: true, H: found.H, rows: found.rows, ch: cardHeight(found.rows), fills, answers: fills.map((f, i) => decideRow(f, vf[i])) };
     }
   }
   return { ok: false };

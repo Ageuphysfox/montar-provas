@@ -10,6 +10,11 @@ const RE_QUESTAO = /^\s*(?:QUEST[AÃ]O\s*)?(\d{1,3})\s*(?:\)|[.:\-–—](?=\s|$
 const RE_QUESTAO_PALAVRA = /^\s*QUEST[AÃ]O\s+(\d{1,3})\b\s*[.:\-–—)]?\s*/i;
 const RE_ALT = /^\s*\(?([A-Ea-e])\s*[).]\s*/;
 const RE_RESPOSTA = /^\s*(?:RESPOSTA|RESP\.?|GABARITO|ALTERNATIVA CORRETA)\s*[:\-–]?\s*\(?([A-Ea-e])\)?\s*\.?\s*$/i;
+// verdadeiro ou falso: "( ) afirmativa" (ou "(V) ..."/"(F) ...") e "Resposta: V F F V"
+const RE_AFIRM = /^\s*\(\s*([VFvf]?)\s*\)\s*/;
+const RE_RESPOSTA_VF = /^\s*(?:RESPOSTA|RESP\.?|GABARITO)\s*[:\-–]?\s*((?:[VF][\s,;\-–]*){2,})\.?\s*$/i;
+// discursiva: "Resposta esperada: ..." (pode continuar nas linhas de baixo) sai no gabarito
+const RE_ESPERADA = /^\s*RESPOSTA\s+ESPERADA\s*[:\-–]?\s*/i;
 const RE_TITULO_GABARITO = /^\s*GABARITO\b\s*[:\-–]?\s*/i;
 const RE_PAR_GABARITO = /(\d{1,3})\s*[-–).:=]?\s*\(?([A-Ea-e])\)?(?![A-Za-z])/g;
 
@@ -103,8 +108,20 @@ export function separar(entrada) {
     q.enunciado = q.partes.map(h => `<p>${h}</p>`).join('');
     const ultima = q.partes.at(-1) || '';
     delete q.partes;
+    if (q.esperadaPartes) q.esperada = q.esperadaPartes.filter(Boolean).map(h => `<p>${h}</p>`).join('');
+    delete q.esperadaPartes;
     const n = q.alternativas.length;
-    if (n === 0) {
+    if (q.afirmativas.length) {
+      q.tipo = 'objetiva'; q.vf = true;
+      q.alternativas = ['', '', '', '', ''];
+      const marcadas = q.marcasVf.join('');
+      if (!q.correta && marcadas.length === q.afirmativas.length) q.correta = marcadas;
+      if (q.afirmativas.length < 2) q.avisos.push('Verdadeiro ou falso com uma afirmativa só.');
+      if (q.correta.length !== q.afirmativas.length) {
+        q.avisos.push(`Resposta de verdadeiro ou falso incompleta: ${q.afirmativas.length} afirmativas e ${q.correta.length} respostas. Edite e marque V ou F.`);
+        q.correta = q.afirmativas.map((_, i) => q.correta[i] || '?').join('');
+      }
+    } else if (n === 0) {
       q.tipo = 'discursiva';
       // termina numa imagem: pode ser a figura com as alternativas (vira objetiva se tiver resposta)
       if (/^<img [^>]*>$/.test(ultima)) q.avisos.push(AVISO_IMAGEM);
@@ -114,6 +131,8 @@ export function separar(entrada) {
       if (n < 5) q.avisos.push(`Só ${n} alternativa(s) encontrada(s); complete até a E ou deixe em branco.`);
       while (q.alternativas.length < 5) q.alternativas.push('');
     }
+    delete q.marcasVf;
+    if (!q.afirmativas.length) delete q.afirmativas;
     questoes.push(q);
     atual = null;
   };
@@ -128,7 +147,7 @@ export function separar(entrada) {
       for (const m of texto.matchAll(RE_PAR_GABARITO)) gabarito[+m[1]] = m[2].toUpperCase();
       continue;
     }
-    if (RE_TITULO_GABARITO.test(texto) && !RE_RESPOSTA.test(texto)) {
+    if (RE_TITULO_GABARITO.test(texto) && !RE_RESPOSTA.test(texto) && !RE_RESPOSTA_VF.test(texto)) {
       fechar();
       noGabarito = true;
       for (const m of texto.replace(RE_TITULO_GABARITO, '').matchAll(RE_PAR_GABARITO)) gabarito[+m[1]] = m[2].toUpperCase();
@@ -144,7 +163,7 @@ export function separar(entrada) {
       const runs = mq && !(lista && lista.tipo === 'numero') ? cortarInicio(bloco.runs, mq[0].length) : bloco.runs;
       atual = {
         numero: mq && !(lista && lista.tipo === 'numero') ? +mq[1] : questoes.length + 1,
-        nivel, correta: '', alternativas: [], partes: [], avisos: [],
+        nivel, correta: '', alternativas: [], afirmativas: [], marcasVf: [], partes: [], avisos: [],
       };
       const h = runsParaHtml(runs);
       if (h) atual.partes.push(h);
@@ -154,8 +173,25 @@ export function separar(entrada) {
     if (!atual) continue; // texto antes da primeira questão (título, instruções)
     if (falta) atual.falta = true;
 
+    const me = RE_ESPERADA.exec(texto);
+    if (me) { atual.esperadaPartes = [runsParaHtml(cortarInicio(bloco.runs, me[0].length))]; continue; }
+    if (atual.esperadaPartes) { atual.esperadaPartes.push(runsParaHtml(bloco.runs)); continue; }
+    const mvf = RE_RESPOSTA_VF.exec(texto);
+    if (mvf) { atual.correta = mvf[1].toUpperCase().replace(/[^VF]/g, ''); continue; }
     const mr = RE_RESPOSTA.exec(texto);
     if (mr) { atual.correta = mr[1].toUpperCase(); continue; }
+
+    const maf = !atual.alternativas.length && RE_AFIRM.exec(texto);
+    if (maf) {
+      atual.afirmativas.push(runsParaHtml(cortarInicio(bloco.runs, maf[0].length)));
+      atual.marcasVf.push(maf[1].toUpperCase());
+      continue;
+    }
+    if (atual.afirmativas.length) { // continuação da última afirmativa
+      const i = atual.afirmativas.length - 1;
+      atual.afirmativas[i] += (atual.afirmativas[i] ? '<br>' : '') + runsParaHtml(bloco.runs);
+      continue;
+    }
 
     const prox = LETRAS[atual.alternativas.length];
     if (lista && lista.tipo === 'letra' && prox) { atual.alternativas.push(runsParaHtml(bloco.runs)); continue; }

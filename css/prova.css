@@ -60,6 +60,8 @@
 .alts li:has(img:not([data-pos=linha])) { align-items: start; } /* alternativa com figura: letra no alto, ao lado da figura */
 .alts li img:not([data-pos=linha]) { margin: .15em 0; max-height: 45mm; width: auto; object-fit: contain; }
 .alts .letra { font-weight: 700; }
+.alts.vf li { grid-template-columns: 2.3em 1fr; }
+.alts.vf .parenteses { white-space: nowrap; }
 .alts li.certa { font-weight: 700; }
 .alts li.certa .letra { font-size: 1.15em; }
 

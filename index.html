@@ -62,7 +62,6 @@
       <div class="marca"><svg class="logo"><use href="#logo"/></svg><span>Montar Provas</span></div>
       <nav class="abas" role="tablist" aria-label="Seções">
         <button role="tab" data-aba="questoes" aria-selected="true">Minhas questões</button>
-        <button role="tab" data-aba="campus" aria-selected="false">Banco do campus</button>
         <button role="tab" data-aba="enem" aria-selected="false">Banco de questões</button>
         <button role="tab" data-aba="montar" aria-selected="false">Montar prova<span class="conta" id="conta-prova" hidden></span></button>
         <button role="tab" data-aba="provas" aria-selected="false">Minhas provas</button>
@@ -77,8 +76,7 @@
       <div class="cab-tela">
         <div><h2>Minhas questões</h2><p id="resumo-questoes"></p></div>
         <div class="acoes">
-          <button class="bt" data-importar="word">Importar do Word</button>
-          <button class="bt" data-importar="colar">Colar texto</button>
+          <button class="bt" data-importar="word" title="Do Word, texto colado ou criadas com IA">Importar</button>
           <button class="bt principal" id="bt-nova">Nova questão</button>
         </div>
       </div>
@@ -97,7 +95,8 @@
     <!-- banco de questões de vestibulares (arquivos estáticos em banco/, gerados por banco_enem/exportar_site.py) -->
     <section id="v-enem" role="tabpanel" hidden>
       <div class="cab-tela">
-        <div><h2>Banco de questões</h2><p>Questões de vestibulares, separadas por disciplina e assunto. A questão entra na prova como cópia nas suas questões, com a fonte no início, por exemplo "(ENEM 2019)".</p></div>
+        <div><h2>Banco de questões</h2><p>Vestibulares e Banco de IA. A questão entra como cópia nas suas, com a fonte no início.</p></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="true">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="false">Do campus</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="e-busca" placeholder="Procurar (ex.: chuveiro, lente)" aria-label="Procurar no banco de questões">
@@ -117,6 +116,7 @@
     <section id="v-campus" role="tabpanel" hidden>
       <div class="cab-tela">
         <div><h2>Banco do campus</h2><p>Questões que os colegas compartilharam. Copie para as suas e use como quiser.</p></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="false">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="true">Do campus</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="c-busca" placeholder="Procurar" aria-label="Procurar no banco do campus">
@@ -131,7 +131,7 @@
     <!-- montar prova -->
     <section id="v-montar" role="tabpanel" hidden>
       <div class="cab-tela">
-        <div><h2 id="titulo-montar">Nova prova</h2><p>Preencha o cabeçalho, escolha as questões e imprima.</p></div>
+        <div><h2 id="titulo-montar">Nova prova</h2></div>
         <div class="acoes">
           <button class="bt leve" id="bt-limpar-prova">Começar outra</button>
           <button class="bt" id="bt-salvar-prova">Salvar prova</button>
@@ -143,18 +143,23 @@
             <h3><span class="bolinha cheia">1</span>Cabeçalho</h3>
             <div class="grade-cab" id="campos-cabecalho">
               <label class="campo c6"><span>Título da prova</span><input type="text" id="p-titulo" placeholder="Avaliação: Força de Atrito e Energia"></label>
-              <label class="campo c4"><span>Instituição</span><input type="text" data-cab="instituicao"></label>
-              <label class="campo c2"><span>Campus</span><input type="text" data-cab="campus"></label>
-              <label class="campo c3"><span>Professor(a)</span><input type="text" data-cab="professor"></label>
               <label class="campo c3"><span>Disciplina</span><input type="text" data-cab="disciplina" list="dl-disciplinas"></label>
-              <label class="campo c4"><span>Série</span><input type="text" data-cab="serie" list="dl-series" placeholder="1º Ano Técnico Integrado"></label>
-              <label class="campo c2"><span>Etapa</span><input type="text" data-cab="etapa" placeholder="4º Bimestre"></label>
-              <label class="campo c2"><span>Curso</span><input type="text" data-cab="curso" placeholder="Vazio: o aluno escreve"></label>
+              <label class="campo c3"><span>Série</span><input type="text" data-cab="serie" list="dl-series" placeholder="1º Ano Técnico Integrado"></label>
               <label class="campo c2"><span>Data</span><input type="date" data-cab="data"></label>
               <label class="campo c2"><span>Valor total</span><input type="number" data-cab="valor" min="0" step="0.5" placeholder="50"></label>
-              <label class="campo c6"><span>Instruções (apague para não mostrar)</span><textarea data-cab="instrucoes" rows="3" style="min-height:5em"></textarea></label>
+              <label class="campo c2"><span>Curso</span><input type="text" data-cab="curso" placeholder="Vazio: o aluno escreve"></label>
             </div>
-            <p class="ajuda" style="margin-top:.6rem">Instituição, campus e professor ficam guardados para a próxima prova.</p>
+            <details class="mais" style="margin-top:.7rem">
+              <summary>Instituição, professor, etapa e instruções</summary>
+              <div class="grade-cab" style="margin-top:.7rem">
+                <label class="campo c4"><span>Instituição</span><input type="text" data-cab="instituicao"></label>
+                <label class="campo c2"><span>Campus</span><input type="text" data-cab="campus"></label>
+                <label class="campo c4"><span>Professor(a)</span><input type="text" data-cab="professor"></label>
+                <label class="campo c2"><span>Etapa</span><input type="text" data-cab="etapa" placeholder="4º Bimestre"></label>
+                <label class="campo c6"><span>Instruções (apague para não mostrar)</span><textarea data-cab="instrucoes" rows="3" style="min-height:5em"></textarea></label>
+              </div>
+              <p class="ajuda" style="margin-top:.6rem">Instituição, campus e professor ficam guardados para a próxima prova.</p>
+            </details>
           </section>
 
           <section class="passo">
@@ -166,8 +171,8 @@
               <button class="bt pequeno" id="bt-dividir">Dividir o valor igualmente</button>
               <button class="bt pequeno leve" data-ir="questoes">Escolher nas minhas questões</button>
             </div>
-            <details style="margin-top:1rem">
-              <summary style="cursor:pointer;font-weight:600">Sortear questões</summary>
+            <details class="mais" style="margin-top:1rem">
+              <summary>Sortear questões</summary>
               <div class="grade-campos" style="margin-top:.8rem">
                 <label class="campo"><span>Disciplina</span><select id="s-disciplina"></select></label>
                 <label class="campo"><span>Conteúdo</span><select id="s-conteudo"></select></label>
@@ -183,7 +188,14 @@
 
           <section class="passo">
             <h3><span class="bolinha cheia">3</span>Imprimir</h3>
-            <fieldset>
+            <div class="acoes">
+              <button class="bt principal" id="bt-imprimir">Baixar PDF da prova</button>
+              <button class="bt" id="bt-gabarito">Baixar gabarito</button>
+              <button class="bt" id="bt-corretor" title="Manda o gabarito das objetivas ao Corretor de Provas deste navegador">Mandar para o Corretor</button>
+            </div>
+            <details class="mais" style="margin-top:1rem">
+            <summary>Opções: versões, cartão-resposta, letra <span class="resumo-opcoes" id="resumo-opcoes"></span></summary>
+            <fieldset style="margin-top:.8rem">
               <legend>Versões da prova</legend>
               <div class="segmentado" id="versoes-n">
                 <button type="button" data-n="1" aria-pressed="true">Só uma</button>
@@ -195,7 +207,7 @@
                 <label class="marca-check"><input type="checkbox" id="ver-questoes" checked>Embaralhar a ordem das questões</label>
                 <label class="marca-check"><input type="checkbox" id="ver-alternativas" checked>Embaralhar as alternativas</label>
                 <button type="button" class="bt pequeno" id="bt-reembaralhar">Embaralhar de novo</button>
-                <p class="ajuda" style="margin:0">A versão A é a prova do jeito que você montou. As discursivas ficam no fim, na mesma ordem. Alternativas como "todas as anteriores" ou "a e b" não mudam de lugar. O PDF traz as versões uma depois da outra, e cada uma vai ao Corretor com o seu gabarito ("Tipo A", "Tipo B"...): separe as pilhas por tipo antes de corrigir.</p>
+                <p class="ajuda" style="margin:0">A versão A é a que você montou; as discursivas ficam no fim. Cada versão vai ao Corretor com o seu gabarito: separe as pilhas por tipo antes de corrigir.</p>
               </div>
             </fieldset>
             <fieldset style="margin-top:1rem">
@@ -205,7 +217,7 @@
                 <button type="button" data-cartao="fim" aria-pressed="false">No fim</button>
                 <button type="button" data-cartao="separada" aria-pressed="false">Folha separada</button>
               </div>
-              <p class="ajuda" style="margin:.5rem 0 0">Na folha separada, o cartão sai sozinho na última página (com título, tipo e curso), para o aluno destacar.</p>
+              <p class="ajuda" style="margin:.5rem 0 0">Na folha separada, o cartão sai sozinho na última página, para destacar.</p>
             </fieldset>
             <fieldset style="margin-top:1rem">
               <legend>Tamanho da letra</legend>
@@ -216,19 +228,15 @@
               </div>
               <div id="ajuste-letra" style="margin-top:.7rem">
                 <label class="marca-check"><input type="checkbox" id="ajustar-letra">Diminuir a letra para caber em menos folhas</label>
-                <p class="ajuda" style="margin:.35rem 0 0">Só mexe se isso poupar folha, e o mínimo possível: primeiro diminui a letra (até <span id="ajuste-menor">9</span> pt); se não bastar, também aperta os espaços (até <span id="ajuste-menor2">8,5</span> pt). A prévia mostra o resultado.</p>
+                <p class="ajuda" style="margin:.35rem 0 0">Só se poupar folha: até <span id="ajuste-menor">9</span> pt e, se não bastar, espaços menores (até <span id="ajuste-menor2">8,5</span> pt).</p>
               </div>
             </fieldset>
-            <div class="acoes" style="margin-top:1rem">
-              <button class="bt principal" id="bt-imprimir">Baixar PDF da prova</button>
-              <button class="bt" id="bt-gabarito">Baixar gabarito</button>
-            </div>
-            <p class="ajuda" style="margin-top:.6rem">O PDF é baixado direto, do jeito da prévia, em folha A4. Pode levar alguns segundos.</p>
-            <div class="acoes" style="margin-top:1rem;padding-top:1rem;border-top:1px dashed var(--linha)">
-              <button class="bt" id="bt-corretor">Mandar para o Corretor</button>
+            <fieldset style="margin-top:1rem">
+              <legend>Corretor de Provas</legend>
+              <p class="ajuda" style="margin:0 0 .5rem">"Mandar para o Corretor" põe o gabarito no <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. Para o app Android, baixe o arquivo e use <b>Restaurar cópia</b> no app.</p>
               <button class="bt leve pequeno" id="bt-arquivo-corretor">Arquivo para o app Android</button>
-            </div>
-            <p class="ajuda" style="margin-top:.6rem">O gabarito das objetivas vai para o <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. No app Android, use o arquivo em <b>Restaurar cópia</b>.</p>
+            </fieldset>
+            </details>
           </section>
         </div>
         <div class="previa-col">
@@ -259,6 +267,7 @@
         <legend>Tipo</legend>
         <div class="segmentado" id="q-tipo">
           <button type="button" data-tipo="objetiva" aria-pressed="true">Múltipla escolha (A–E)</button>
+          <button type="button" data-tipo="vf" aria-pressed="false">Verdadeiro ou falso</button>
           <button type="button" data-tipo="discursiva" aria-pressed="false">Discursiva</button>
         </div>
       </fieldset>
@@ -266,6 +275,12 @@
       <fieldset id="q-bloco-alts">
         <legend>Alternativas: toque na bolinha da certa</legend>
         <div id="q-alts"></div>
+      </fieldset>
+      <fieldset id="q-bloco-vf" hidden>
+        <legend>Afirmativas: toque em V ou F para dar a resposta certa</legend>
+        <p class="ajuda" style="margin:0 0 .5rem">Cada afirmativa vira uma linha do cartão-resposta, com as bolinhas V e F. Os pontos da questão são divididos entre elas.</p>
+        <div id="q-afirm"></div>
+        <button type="button" class="bt pequeno leve" id="q-mais-afirm" style="margin-top:.5rem">+ Afirmativa</button>
       </fieldset>
       <div id="q-bloco-disc" hidden class="grade-campos" style="grid-template-columns:minmax(200px,auto) 1fr">
         <div style="display:grid;gap:.7rem;align-content:start">
@@ -322,7 +337,8 @@
         <li>Alternativas com <b>a)</b> a <b>e)</b>, uma por linha ou na mesma linha.</li>
         <li>Títulos <b>FÁCIL</b>, <b>MÉDIO</b> e <b>DIFÍCIL</b> marcam o nível das questões abaixo deles.</li>
         <li>Resposta: escreva <b>Resposta: C</b> na questão ou um <b>Gabarito</b> no final (1-C, 2-A...).</li>
-        <li>Questão sem alternativas vira discursiva.</li>
+        <li>Verdadeiro ou falso: cada afirmativa numa linha começando com <b>( )</b> e, no fim, <b>Resposta: V F F V</b>.</li>
+        <li>Questão sem alternativas vira discursiva; <b>Resposta esperada:</b> vai para o gabarito.</li>
       </ul>
     </details>
     <details id="imp-ia">
@@ -330,9 +346,10 @@
       <p class="ajuda">Preencha Disciplina, Série e Conteúdo (logo abaixo), escolha o modelo e as quantidades e clique em <b>Copiar pedido</b>. Cole na IA: ela devolve um arquivo do Word com as questões. Baixe, confira e importe o arquivo aqui em <b>Arquivo do Word</b>. (Se a IA só escrever texto, cole a resposta em <b>Colar texto</b>.)</p>
       <div class="grade-campos ia-campos">
         <label class="campo"><span>Modelo</span><select id="ia-estilo"><option value="misto">ENEM e vestibulares</option><option value="enem">ENEM</option><option value="vestibular">Vestibulares</option></select></label>
-        <label class="campo"><span>Fáceis</span><input type="number" id="ia-f" min="0" max="30" value="3"></label>
-        <label class="campo"><span>Médias</span><input type="number" id="ia-m" min="0" max="30" value="5"></label>
-        <label class="campo"><span>Difíceis</span><input type="number" id="ia-d" min="0" max="30" value="2"></label>
+        <label class="campo"><span>Nível</span><select id="ia-nivel"><option value="misto">Fáceis, médias e difíceis</option><option value="F">Só fáceis</option><option value="M">Só médias</option><option value="D">Só difíceis</option></select></label>
+        <label class="campo"><span>Múltipla escolha</span><input type="number" id="ia-me" min="0" max="30" value="6"></label>
+        <label class="campo"><span>Verdadeiro ou falso</span><input type="number" id="ia-vf" min="0" max="30" value="2"></label>
+        <label class="campo"><span>Discursivas</span><input type="number" id="ia-di" min="0" max="30" value="2"></label>
       </div>
       <div class="acoes" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0">
         <button type="button" class="bt principal" id="ia-copiar">Copiar pedido</button>

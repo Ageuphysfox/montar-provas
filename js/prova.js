@@ -40,15 +40,23 @@ export function ordenarItens(itens) {
   return [...itens.filter(i => i.q.tipo === 'objetiva'), ...itens.filter(i => i.q.tipo !== 'objetiva')];
 }
 
+// Verdadeiro ou falso: objetiva com vf = true, afirmativas = [html] e correta = 'VFFV' (uma letra por afirmativa).
+// Cada afirmativa ocupa uma linha do cartão (só com as bolinhas V e F).
+export const ehVf = q => q.tipo === 'objetiva' && !!q.vf;
+export const linhasCartao = q => ehVf(q) ? (q.afirmativas || []).length : 1;
+// vf[i] = true nas linhas de verdadeiro ou falso do cartão
+export const mascaraVf = itens => itens.flatMap(i => ehVf(i.q) ? Array(linhasCartao(i.q)).fill(true) : [false]);
+
 let cacheCartao = {};
-function imagemCartao(n) {
+function imagemCartao(vf) {
+  const n = vf.length, chave = vf.map(Number).join('');
   if (typeof paintCard !== 'function' || n < 1 || n > 40) return null;
-  if (!cacheCartao[n]) {
+  if (!cacheCartao[chave]) {
     const c = document.createElement('canvas');
-    paintCard(c, n, 300 / 25.4); // 300 dpi
-    cacheCartao[n] = c.toDataURL('image/png');
+    paintCard(c, n, 300 / 25.4, vf); // 300 dpi
+    cacheCartao[chave] = c.toDataURL('image/png');
   }
-  return cacheCartao[n];
+  return cacheCartao[chave];
 }
 
 // curso digitado pelo professor ou, vazio, uma linha para o aluno escrever
@@ -72,7 +80,14 @@ function questaoHtml(item, n, gabarito) {
   const q = item.q;
   const pts = item.pts ? ` <span class="pts">(${rotPts(item.pts)})</span>` : '';
   let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${limpo(q.enunciado)}</div>`;
-  if (q.tipo === 'objetiva') {
+  if (ehVf(q)) {
+    const af = q.afirmativas || [];
+    if (af.length > 1) h = h.replace(`<span class="num">${n}.</span>`, `<span class="num">${n} a ${n + af.length - 1}.</span>`);
+    h += '<ol class="alts vf">' + af.map((a, i) => {
+      const r = (q.correta || '')[i] || '';
+      return `<li><span class="letra">${n + i})</span><div><span class="parenteses">(${gabarito ? `<b>${r || '?'}</b>` : '&ensp;&ensp;'})</span> ${limpo(a)}</div></li>`;
+    }).join('') + '</ol>';
+  } else if (q.tipo === 'objetiva') {
     if ((q.alternativas || []).every(semConteudo)) return h + '</section>'; // todas vazias = alternativas na imagem
     h += '<ol class="alts">' + LETRAS.map((L, i) => {
       const alt = q.alternativas?.[i];
@@ -100,21 +115,25 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanh
   folha.className = `folha letra-${prova.letra || 'normal'}`; folha.lang = 'pt-BR';
   if (compacta) folha.classList.add('compacta'); // espaços menores (paginas.js, para caber em menos folhas)
   if (tamanho) folha.style.setProperty('--t', tamanho + 'pt'); // letra diminuída para caber em menos folhas (paginas.js)
-  const img = !gabarito && obj.length ? imagemCartao(obj.length) : null;
+  const vf = mascaraVf(obj), linhas = vf.length; // linhas do cartão (cada afirmativa de V ou F é uma)
+  const img = !gabarito && linhas ? imagemCartao(vf) : null;
+  const inicio = []; obj.reduce((n, it) => { inicio.push(n); return n + linhasCartao(it.q); }, 1);
   let h = cabecalho(c, prova.titulo, gabarito, !!img, versao);
   if (gabarito) {
     h += '<h3 class="sub">Respostas das objetivas</h3><table class="grade-gab"><tr>' +
-      obj.map((it, i) => `<td><b>${i + 1}</b> ${esc(it.q.correta || '—')}</td>`).join('') + '</tr></table>';
+      obj.flatMap((it, i) => ehVf(it.q) ? (it.q.afirmativas || []).map((_, j) => `<td><b>${inicio[i] + j}</b> ${esc((it.q.correta || '')[j] || '—')}</td>`)
+        : [`<td><b>${inicio[i]}</b> ${esc(it.q.correta || '—')}</td>`]).join('') + '</tr></table>';
   } else {
-    if (c.instrucoes !== '') h += `<p class="instrucoes"><b>Instruções:</b> ${esc(c.instrucoes || INSTRUCOES_PADRAO)}</p>`;
+    const instr = (c.instrucoes || INSTRUCOES_PADRAO) + (!c.instrucoes && vf.includes(true) ? ' Nas questões de verdadeiro ou falso, cada afirmativa tem a sua linha no cartão: marque V ou F.' : '');
+    if (c.instrucoes !== '') h += `<p class="instrucoes"><b>Instruções:</b> ${esc(instr)}</p>`;
   }
   // cartão-resposta: no início (padrão), no fim ou sozinho numa folha separada (para destacar)
   const pos = gabarito || !img ? '' : prova.cartao || 'inicio';
-  const cartao = img ? `<div class="cartao"><img src="${img}" alt="Cartão-resposta com ${obj.length} questões" style="width:${(CARD.W + 14).toFixed(1)}mm"></div>` : '';
+  const cartao = img ? `<div class="cartao"><img src="${img}" alt="Cartão-resposta com ${linhas} questões" style="width:${(CARD.W + 14).toFixed(1)}mm"></div>` : '';
   if (pos === 'inicio') h += cartao;
-  if (obj.length) h += `<div class="colunas">${obj.map((it, i) => questaoHtml(it, i + 1, gabarito)).join('')}</div>`;
+  if (obj.length) h += `<div class="colunas">${obj.map((it, i) => questaoHtml(it, inicio[i], gabarito)).join('')}</div>`;
   if (disc.length) {
-    h += `<h3 class="sub">Questões discursivas</h3><div class="discursivas">${disc.map((it, i) => questaoHtml(it, obj.length + i + 1, gabarito)).join('')}</div>`;
+    h += `<h3 class="sub">Questões discursivas</h3><div class="discursivas">${disc.map((it, i) => questaoHtml(it, linhas + i + 1, gabarito)).join('')}</div>`;
   }
   if (pos === 'fim') h += cartao;
   if (pos === 'separada') {

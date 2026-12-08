@@ -8,7 +8,7 @@ import { lerDocx } from './docx.js';
 import { separar, textoParaBlocos } from './separar.js';
 import { sortear, distribuirPontos } from './sorteio.js';
 import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
-import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO } from './prova.js';
+import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO, ehVf, linhasCartao } from './prova.js';
 import { baixarPdf } from './pdf.js';
 import { paginarProva, PAGINA, LETRA_AJUSTE } from './paginas.js';
 import { gerarVersoes } from './versoes.js';
@@ -87,7 +87,8 @@ nuvem.aoMudarUsuario(tentar(async (u, erro) => {
 
 /* ---------- abas ---------- */
 function mostrarAba(nome) {
-  for (const b of document.querySelectorAll('.abas [data-aba]')) b.setAttribute('aria-selected', b.dataset.aba === nome);
+  // os bancos (vestibulares e campus) dividem uma aba só
+  for (const b of document.querySelectorAll('.abas [data-aba]')) b.setAttribute('aria-selected', b.dataset.aba === (nome === 'campus' ? 'enem' : nome));
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== 'v-' + nome;
   if (nome === 'montar') atualizarPrevia(true);
   if (nome === 'provas') carregarProvas();
@@ -103,8 +104,9 @@ function tira(q, botoes = [], extras = {}) {
   const el = document.createElement('article');
   el.className = 'tira' + (extras.naProva ? ' na-prova' : '');
   const etiquetas = [q.disciplina, q.serie, q.conteudo].filter(Boolean).map(t => `<span class="etiqueta">${esc(t)}</span>`).join('');
-  const altsVazias = q.tipo === 'objetiva' && (q.alternativas || []).every(x => !textoPuro(x || '').trim() && !/<img|class="f"/.test(x || ''));
-  const alts = altsVazias ? `<p class="ajuda" style="margin-top:.4rem">Alternativas na imagem (só a letra certa vai para o cartão).</p>`
+  const altsVazias = q.tipo === 'objetiva' && !q.vf && (q.alternativas || []).every(x => !textoPuro(x || '').trim() && !/<img|class="f"/.test(x || ''));
+  const alts = q.vf ? `<ol class="alts-q vf">${(q.afirmativas || []).map((a, i) => `<li><span class="bolinha">${esc((q.correta || '')[i] || '?')}</span><div>${sanitizar(a)}</div></li>`).join('')}</ol>`
+    : altsVazias ? `<p class="ajuda" style="margin-top:.4rem">Alternativas na imagem (só a letra certa vai para o cartão).</p>`
     : q.tipo === 'objetiva'
     ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.map((L, i) => q.alternativas?.[i] || i < 4 ? `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>` : '').join('')}</ol>`
     : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.espaco === 'quadro' ? `quadro em branco da altura de ${q.linhas || 6} linhas` : `${q.linhas || 6} linhas para resposta`}.</p>`;
@@ -197,7 +199,33 @@ const edAlts = LETRAS.map(L => {
 const edEsperada = criarEditor($('q-esperada'), { rotulo: 'Resposta esperada', compacto: true });
 let qTipo = 'objetiva', qCorreta = '', qNivel = '', qEspaco = 'linhas';
 const marcarGrupo = (sel, atr, valor) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[atr] === valor));
-function definirTipo(t) { qTipo = t; marcarGrupo('#q-tipo [data-tipo]', 'tipo', t); $('q-bloco-alts').hidden = t !== 'objetiva'; $('q-bloco-disc').hidden = t === 'objetiva'; }
+function definirTipo(t) {
+  qTipo = t; marcarGrupo('#q-tipo [data-tipo]', 'tipo', t);
+  $('q-bloco-alts').hidden = t !== 'objetiva'; $('q-bloco-vf').hidden = t !== 'vf'; $('q-bloco-disc').hidden = t !== 'discursiva';
+  if (t === 'vf' && !edAfirm.length) for (let i = 0; i < 4; i++) novaAfirmativa();
+}
+// verdadeiro ou falso: uma linha por afirmativa, com V/F e o editor do texto
+const MAX_AFIRM = 10;
+let edAfirm = []; // [{ linha, ed }]
+function novaAfirmativa(html = '', resp = '') {
+  if (edAfirm.length >= MAX_AFIRM) { toast(`No máximo ${MAX_AFIRM} afirmativas por questão.`); return; }
+  const linha = document.createElement('div');
+  linha.className = 'alt-linha afirm';
+  linha.dataset.resp = resp;
+  linha.innerHTML = `<div class="segmentado mini">${['V', 'F'].map(r => `<button type="button" data-vf="${r}" aria-pressed="${resp === r}" title="${r === 'V' ? 'Verdadeira' : 'Falsa'}">${r}</button>`).join('')}</div><div></div><button type="button" class="tirar" title="Tirar esta afirmativa" aria-label="Tirar esta afirmativa">×</button>`;
+  $('q-afirm').append(linha);
+  const item = { linha, ed: criarEditor(linha.children[1], { rotulo: 'Afirmativa', compacto: true }) };
+  item.ed.definirHtml(html);
+  edAfirm.push(item);
+  linha.firstElementChild.onclick = e => {
+    const b = e.target.closest('[data-vf]'); if (!b) return;
+    linha.dataset.resp = linha.dataset.resp === b.dataset.vf ? '' : b.dataset.vf;
+    linha.querySelectorAll('[data-vf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.vf === linha.dataset.resp));
+  };
+  linha.lastElementChild.onclick = () => { linha.remove(); edAfirm = edAfirm.filter(x => x !== item); };
+}
+function limparAfirmativas() { $('q-afirm').replaceChildren(); edAfirm = []; }
+$('q-mais-afirm').onclick = () => novaAfirmativa();
 $('q-tipo').onclick = e => { const b = e.target.closest('[data-tipo]'); if (b) definirTipo(b.dataset.tipo); };
 $('q-alts').addEventListener('click', e => { const b = e.target.closest('.marcar'); if (b) { qCorreta = qCorreta === b.dataset.letra ? '' : b.dataset.letra; marcarGrupo('#q-alts .marcar', 'letra', qCorreta); } });
 $('q-espaco').onclick = e => { const b = e.target.closest('[data-espaco]'); if (b) { qEspaco = b.dataset.espaco; marcarGrupo('#q-espaco [data-espaco]', 'espaco', qEspaco); } };
@@ -209,11 +237,13 @@ function abrirQuestao(q, modo = 'salvar') {
   $('dq-titulo').textContent = modo === 'rascunho' ? 'Conferir questão importada' : novo ? 'Nova questão' : 'Editar questão';
   $('q-salvar').textContent = modo === 'rascunho' ? 'Usar estas mudanças' : 'Salvar questão';
   $('q-apagar').hidden = novo || modo === 'rascunho';
-  definirTipo(q?.tipo || 'objetiva');
+  limparAfirmativas();
+  if (q?.vf) (q.afirmativas || []).forEach((a, i) => novaAfirmativa(a, (q.correta || '')[i] || ''));
+  definirTipo(q?.vf ? 'vf' : q?.tipo || 'objetiva');
   edEnunciado.definirHtml(q?.enunciado || '');
   edAlts.forEach((ed, i) => ed.definirHtml(q?.alternativas?.[i] || ''));
   edEsperada.definirHtml(q?.esperada || '');
-  qCorreta = q?.correta || ''; marcarGrupo('#q-alts .marcar', 'letra', qCorreta);
+  qCorreta = q?.vf ? '' : q?.correta || ''; marcarGrupo('#q-alts .marcar', 'letra', qCorreta);
   qNivel = q?.nivel || ''; marcarGrupo('#q-nivel [data-nivel]', 'nivel', qNivel);
   $('q-linhas').value = q?.linhas || 6;
   qEspaco = q?.espaco === 'quadro' ? 'quadro' : 'linhas'; marcarGrupo('#q-espaco [data-espaco]', 'espaco', qEspaco);
@@ -228,16 +258,21 @@ function abrirQuestao(q, modo = 'salvar') {
   return new Promise(ok => {
     $('form-questao').onsubmit = tentar(async e => {
       e.preventDefault();
+      // verdadeiro ou falso é guardada como objetiva (vai para o cartão) com vf = true
+      const vf = qTipo === 'vf', disc = qTipo === 'discursiva';
+      const afirm = vf ? edAfirm.map(x => ({ html: x.ed.obterHtml(), resp: x.linha.dataset.resp })).filter(a => textoPuro(a.html) || /<img/.test(a.html)) : [];
       const r = {
-        ...(q || {}), tipo: qTipo, enunciado: edEnunciado.obterHtml(),
+        ...(q || {}), tipo: disc ? 'discursiva' : 'objetiva', enunciado: edEnunciado.obterHtml(),
         alternativas: qTipo === 'objetiva' ? edAlts.map(ed => ed.obterHtml()) : ['', '', '', '', ''],
-        correta: qTipo === 'objetiva' ? qCorreta : '', linhas: qTipo === 'objetiva' ? 0 : Math.max(1, +$('q-linhas').value || 6),
-        esperada: qTipo === 'objetiva' ? '' : edEsperada.obterHtml(), espaco: qTipo === 'objetiva' ? '' : qEspaco, nivel: qNivel,
+        vf, afirmativas: afirm.map(a => a.html),
+        correta: qTipo === 'objetiva' ? qCorreta : vf ? afirm.map(a => a.resp || '?').join('') : '', linhas: disc ? Math.max(1, +$('q-linhas').value || 6) : 0,
+        esperada: disc ? edEsperada.obterHtml() : '', espaco: disc ? qEspaco : '', nivel: qNivel,
         disciplina: $('q-disciplina').value.trim(), serie: $('q-serie').value.trim(), conteudo: $('q-conteudo').value.trim(),
         compartilhada: $('q-compartilhada').checked, avisos: [],
       };
       const falta = !textoPuro(r.enunciado) && !/<img/.test(r.enunciado) ? 'Escreva o enunciado.'
-        : !r.disciplina ? 'Informe a disciplina.' : qTipo === 'objetiva' && !r.correta ? 'Toque na bolinha da alternativa certa.' : '';
+        : !r.disciplina ? 'Informe a disciplina.' : qTipo === 'objetiva' && !r.correta ? 'Toque na bolinha da alternativa certa.'
+        : vf && afirm.length < 2 ? 'Escreva pelo menos duas afirmativas.' : vf && r.correta.includes('?') ? 'Toque em V ou F em todas as afirmativas.' : '';
       if (falta) { $('q-aviso').textContent = falta; $('q-aviso').hidden = false; $('q-aviso').style.color = 'var(--erro)'; return; }
       if (modo === 'salvar') { r.id = await nuvem.salvarQuestao(r); toast('Questão salva.'); }
       dq.close('ok');
@@ -301,7 +336,7 @@ const lerImportacao = tentar(async () => {
     for (const q of r.questoes) {
       q.enunciado = await comprimirImagensDoHtml(q.enunciado);
       q.alternativas = await Promise.all(q.alternativas.map(comprimirImagensDoHtml));
-      importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: '', compartilhada: false });
+      importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: q.esperada || '', compartilhada: false });
     }
     mostrarConferencia(avisos);
   } finally { $('imp-ler').disabled = false; $('imp-ler').textContent = 'Ler questões'; arquivoEscolhido = null; }
@@ -312,12 +347,17 @@ $('ia-copiar').onclick = tentar(async () => {
   const [texto, estilos] = await Promise.all([
     fetch('modelos/pedido_ia.txt').then(r => r.text()), fetch('modelos/estilos_ia.json').then(r => r.json())]);
   const n = id => Math.max(0, Math.min(30, parseInt($(id).value, 10) || 0));
-  const f = n('ia-f'), m = n('ia-m'), d = n('ia-d');
-  if (f + m + d === 0) throw new Error('Escolha quantas questões fáceis, médias e difíceis.');
+  const me = n('ia-me'), vf = n('ia-vf'), di = n('ia-di');
+  if (me + vf + di === 0) throw new Error('Escolha quantas questões de cada tipo.');
+  const qt = (k, um, varios) => k ? `${k} ${k === 1 ? um : varios}` : '';
+  const tipos = [qt(me, 'de múltipla escolha', 'de múltipla escolha'), qt(vf, 'de verdadeiro ou falso', 'de verdadeiro ou falso'), qt(di, 'discursiva', 'discursivas')].filter(Boolean);
+  const niveis = { misto: 'misture fáceis, médias e difíceis (cerca de 30% fáceis, 50% médias e 20% difíceis), em cada tipo.',
+    F: 'todas fáceis.', M: 'todas de nível médio.', D: 'todas difíceis.' }[$('ia-nivel').value];
   const v = id => $(id).value.trim();
   if (!v('imp-conteudo')) { $('imp-conteudo').focus(); throw new Error('Escreva o assunto em Conteúdo (logo abaixo).'); }
   const campos = { DISCIPLINA: v('imp-disciplina') || 'Física', SERIE: v('imp-serie') || '1º ano', ASSUNTO: v('imp-conteudo'),
-    N: f + m + d, F: f, M: m, D: d, ESTILO: estilos[$('ia-estilo').value][1] };
+    N: me + vf + di, TIPOS: tipos.length > 1 ? tipos.slice(0, -1).join(', ') + ' e ' + tipos.at(-1) : tipos[0], NIVEIS: niveis,
+    ESTILO: estilos[$('ia-estilo').value][1] };
   const pedido = texto.replace(/\{(\w+)\}/g, (x, k) => (k in campos ? campos[k] : x));
   await navigator.clipboard.writeText(pedido);
   toast('Pedido copiado. Cole no ChatGPT, Gemini ou Claude.');
@@ -340,7 +380,7 @@ function mostrarConferencia(avisos) {
     const aj = document.createElement('div');
     aj.className = 'linha-ajuste';
     aj.innerHTML = `<div class="escolha-bolinhas">${['F', 'M', 'D'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${q.nivel === n}"><span class="bolinha ${n}">${n}</span>${NOME_NIVEL[n]}</button>`).join('')}</div>
-      ${q.tipo === 'objetiva' || naImagem(q) ? `<label class="campo" style="display:flex;align-items:center;gap:.5rem"><span>Resposta</span><select>${['', ...LETRAS].map(L => `<option ${q.correta === L ? 'selected' : ''} value="${L}">${L || '—'}</option>`).join('')}</select></label>` : '<span class="etiqueta">Discursiva</span>'}`;
+      ${q.vf ? `<span class="etiqueta">Verdadeiro ou falso: ${esc(q.correta || '?')}</span>` : q.tipo === 'objetiva' || naImagem(q) ? `<label class="campo" style="display:flex;align-items:center;gap:.5rem"><span>Resposta</span><select>${['', ...LETRAS].map(L => `<option ${q.correta === L ? 'selected' : ''} value="${L}">${L || '—'}</option>`).join('')}</select></label>` : '<span class="etiqueta">Discursiva</span>'}`;
     aj.querySelector('.escolha-bolinhas').onclick = e => { const b = e.target.closest('[data-nivel]'); if (!b) return; q.nivel = q.nivel === b.dataset.nivel ? '' : b.dataset.nivel; aj.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x.dataset.nivel === q.nivel)); t.querySelector('.lado .bolinha').className = 'bolinha cheia ' + q.nivel; t.querySelector('.lado .bolinha').textContent = q.nivel || '?'; };
     const sel = aj.querySelector('select');
     if (sel) sel.onchange = () => {
@@ -657,7 +697,15 @@ $('ver-questoes').onchange = () => { provaAtual.versoes.questoes = $('ver-questo
 $('ver-alternativas').onchange = () => { provaAtual.versoes.alternativas = $('ver-alternativas').checked; mudouProva(); };
 $('bt-reembaralhar').onclick = () => { provaAtual.versoes.semente = Math.floor(Math.random() * 2 ** 31); mudouProva(); toast('Versões embaralhadas de novo. Imprima e mande ao Corretor outra vez.'); };
 $('previa-versao').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; previaVersao = +b.dataset.v; marcarGrupo('#previa-versao [data-v]', 'v', b.dataset.v); atualizarPrevia(true); };
+// o que está escolhido nas opções fechadas aparece ao lado do título "Opções"
+function resumirOpcoes() {
+  const n = provaAtual.versoes?.n || 1;
+  $('resumo-opcoes').textContent = '· ' + [n > 1 ? `${n} versões` : '1 versão',
+    { inicio: 'cartão no início', fim: 'cartão no fim', separada: 'cartão em folha separada' }[provaAtual.cartao || 'inicio'],
+    { normal: 'letra normal', grande: 'letra grande', ampliada: 'letra ampliada' }[provaAtual.letra || 'normal']].join(' · ');
+}
 function atualizarPrevia(agora = false) {
+  resumirOpcoes();
   if ($('v-montar').hidden && !agora) return;
   clearTimeout(tempoPrevia);
   tempoPrevia = setTimeout(async () => {
@@ -689,7 +737,7 @@ addEventListener('resize', () => atualizarPrevia());
 function conferirAntesDeImprimir() {
   const it = itensResolvidos();
   if (!it.length) { toast('Ponha questões na prova primeiro.'); return null; }
-  if (it.filter(i => i.q.tipo === 'objetiva').length > 40) toast('Mais de 40 objetivas: o cartão-resposta não cabe. Ele foi omitido.');
+  if (it.filter(i => i.q.tipo === 'objetiva').reduce((s, i) => s + linhasCartao(i.q), 0) > 40) toast('Mais de 40 linhas no cartão (cada afirmativa de V ou F conta uma): o cartão-resposta não cabe. Ele foi omitido.');
   return it;
 }
 const nomeArquivo = s => (provaAtual.titulo || 'prova').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + s;
@@ -727,7 +775,7 @@ async function garantirSalva() {
 // uma prova do corretor por versão
 function provaParaCorretor() {
   const base = { id: provaAtual.id, titulo: provaAtual.titulo || 'Prova' };
-  const itens = l => l.map(i => ({ tipo: i.q.tipo, correta: i.q.correta, pts: i.pts || 1 }));
+  const itens = l => l.map(i => ({ tipo: i.q.tipo, correta: i.q.correta, pts: i.pts || 1, vf: ehVf(i.q), n: linhasCartao(i.q) }));
   if (!comVersoes()) return [paraCorretor({ ...base, itens: itens(ordenarItens(itensResolvidos())) })];
   return versoesDe(itensResolvidos()).map(v => paraCorretor({ ...base, versao: v.letra, itens: itens(v.itens) }));
 }

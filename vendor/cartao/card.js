@@ -1,9 +1,12 @@
 // Desenho do cartão-resposta em branco (prévia, imagem e PDF). Medidas em mm; usa a geometria de ../omr.js.
-function cardShapes(nq) {
+// vf[i] = true: questão de verdadeiro ou falso, só com duas bolinhas, com V e F em cinza claro dentro
+// (claro o bastante para a leitura não contar como marca).
+const VF_GRAY = 0.74;
+function cardShapes(nq, vf = []) {
   const rows = rowsFor(nq), ch = cardHeight(rows), m = CARD.marker, shapes = [];
   const box = (x, y, w, h) => shapes.push({ t: 'box', x, y, w, h });
   const line = (x1, y1, x2, y2, gray) => shapes.push({ t: 'line', x1, y1, x2, y2, gray });
-  const text = (x, y, s, size, bold, align) => shapes.push({ t: 'text', x, y, s, size, bold, align });
+  const text = (x, y, s, size, bold, align, gray = 0) => shapes.push({ t: 'text', x, y, s, size, bold, align, gray });
   for (const [u, v] of [[0, 0], [CARD.W, 0], [0, ch], [CARD.W, ch]]) box(u - m / 2, v - m / 2, m, m);
   box(12, -2, 18, 4); // barra de orientação
   CARD.codeU.forEach((u, i) => { if ((rows - 6) >> i & 1) box(u - 1.5, -1.5, 3, 3); }); // tamanho do cartão
@@ -17,7 +20,11 @@ function cardShapes(nq) {
   for (let q = 0; q < nq; q++) {
     const [first, v] = bubbleCenter(q, 0, rows);
     text(first - 5, v + 1.25, String(q + 1), 3.5, true, 'right');
-    for (let o = 0; o < LETTERS.length; o++) shapes.push({ t: 'ring', x: bubbleCenter(q, o, rows)[0], y: v, r: CARD.r });
+    for (let o = 0; o < (vf[q] ? 2 : LETTERS.length); o++) {
+      const u = bubbleCenter(q, o, rows)[0];
+      shapes.push({ t: 'ring', x: u, y: v, r: CARD.r });
+      if (vf[q]) text(u, v + 1.05, 'VF'[o], 2.9, true, 'center', VF_GRAY);
+    }
   }
   line(75, 17, 75, ch - 3, 0.6);
   return { shapes, ch };
@@ -26,8 +33,8 @@ function cardShapes(nq) {
 const cardsPerPage = nq => Math.max(1, Math.floor(277 / (cardHeight(rowsFor(nq)) + 28)));
 
 // Um cartão num canvas, com margem branca de 7 mm até o centro dos quadrados.
-function paintCard(canvas, nq, s) {
-  const { shapes, ch } = cardShapes(nq);
+function paintCard(canvas, nq, s, vf) {
+  const { shapes, ch } = cardShapes(nq, vf);
   canvas.width = Math.round((CARD.W + 14) * s); canvas.height = Math.round((ch + 14) * s);
   const x = canvas.getContext('2d'), P = v => (v + 7) * s;
   x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.height);
@@ -36,6 +43,7 @@ function paintCard(canvas, nq, s) {
     if (p.t === 'box') x.fillRect(P(p.x), P(p.y), p.w * s, p.h * s);
     else if (p.t === 'text') {
       x.font = (p.bold ? 'bold ' : '') + p.size * s + 'px Helvetica, Arial, sans-serif';
+      if (p.gray) x.fillStyle = `rgb(${[1, 1, 1].map(() => Math.round(p.gray * 255))})`;
       x.textAlign = p.align; x.fillText(p.s, P(p.x), P(p.y));
     } else {
       x.beginPath();
@@ -47,15 +55,15 @@ function paintCard(canvas, nq, s) {
 }
 
 // Larguras (milésimos) da Helvetica Bold usadas para centralizar; o resto usa 556.
-const WIDTHS = { A: 722, B: 722, C: 722, D: 722, E: 667, M: 833, N: 722, O: 778, 'Ã': 722, P: 667, R: 722, S: 667, T: 611, '-': 333, ':': 333 };
+const WIDTHS = { V: 667, F: 611, A: 722, B: 722, C: 722, D: 722, E: 667, M: 833, N: 722, O: 778, 'Ã': 722, P: 667, R: 722, S: 667, T: 611, '-': 333, ':': 333 };
 
 // PDF vetorial: folha A4 com vários cartões (ou, com solo, só um cartão na página).
-function cardPdf(nq, solo) {
-  const { shapes, ch } = cardShapes(nq), K = 72 / 25.4;
+function cardPdf(nq, solo, vf) {
+  const { shapes, ch } = cardShapes(nq, vf), K = 72 / 25.4;
   const pageW = solo ? CARD.W + 14 : 210, pageH = solo ? ch + 14 : 297, per = solo ? 1 : cardsPerPage(nq);
   const out = [], n = v => +v.toFixed(3), X = u => n(u * K), Y = v => n((pageH - v) * K);
-  const txt = (u, v, s, size, bold) =>
-    out.push(`BT /${bold ? 'B' : 'R'} ${n(size * K)} Tf 0 g ${X(u)} ${Y(v)} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET`);
+  const txt = (u, v, s, size, bold, gray = 0) =>
+    out.push(`BT /${bold ? 'B' : 'R'} ${n(size * K)} Tf ${gray} g ${X(u)} ${Y(v)} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET`);
   for (let i = 0; i < per; i++) {
     const slot = pageH / per, ox = solo ? 7 : 30, oy = solo ? 7 : i * slot + (slot - (ch + 28)) / 2 + 13;
     if (!solo) {
@@ -73,7 +81,7 @@ function cardPdf(nq, solo) {
         ].map(c => `${X(cx + c[0])} ${Y(cy + c[1])} ${X(cx + c[2])} ${Y(cy + c[3])} ${X(cx + c[4])} ${Y(cy + c[5])} c`).join(' ') + ' S');
       } else {
         const w = [...p.s].reduce((a, c) => a + (WIDTHS[c] || 556), 0) * p.size / 1000;
-        txt(ox + p.x - (p.align === 'center' ? w / 2 : p.align === 'right' ? w : 0), oy + p.y, p.s, p.size, p.bold);
+        txt(ox + p.x - (p.align === 'center' ? w / 2 : p.align === 'right' ? w : 0), oy + p.y, p.s, p.size, p.bold, p.gray);
       }
     }
   }

@@ -1,16 +1,26 @@
-Você é professor de {DISCIPLINA} do ensino médio e elabora questões para provas. Crie {N} questões inéditas de múltipla escolha sobre {ASSUNTO}, para alunos do {SERIE}.
+Você é professor de {DISCIPLINA} do ensino médio e elabora questões para provas. Crie {N} questões inéditas sobre {ASSUNTO}, para alunos do {SERIE}: {TIPOS}.
 
-Quantidade por nível: {F} fáceis, {M} médias e {D} difíceis.
+Níveis: {NIVEIS}
 
 Modelo das questões: {ESTILO}
 
-Regras de qualidade:
+Regras de qualidade (todas as questões):
 - Enunciado bem elaborado e contextualizado: uma situação concreta (de preferência do Brasil), com os dados necessários, exigindo interpretação e mais de uma etapa de raciocínio. Nada de perguntas diretas de definição.
-- 5 alternativas (A a E), só uma correta. As erradas devem ser plausíveis e vir dos erros comuns dos alunos (fórmula trocada, unidade esquecida, conta pela metade, interpretação apressada do texto).
 - Linguagem clara, adequada à série. Em Física, use g = 10 m/s² e unidades do SI.
 - Não use figuras. Se precisar de gráfico ou tabela, descreva os dados no próprio texto.
-- Varie a letra da resposta correta entre A, B, C, D e E.
 - Resolva cada questão antes de responder e confira todas as contas e a resposta.
+
+Múltipla escolha:
+- 5 alternativas (A a E), só uma correta. As erradas devem ser plausíveis e vir dos erros comuns dos alunos (fórmula trocada, unidade esquecida, conta pela metade, interpretação apressada do texto).
+- Varie a letra da resposta correta entre A, B, C, D e E.
+
+Verdadeiro ou falso:
+- Um enunciado com a situação e de 4 a 5 afirmativas sobre ela, cada uma verdadeira ou falsa sem ambiguidade.
+- Misture verdadeiras e falsas. As falsas devem vir dos erros comuns dos alunos, não de pegadinhas de palavra ("sempre", "nunca").
+
+Discursivas:
+- Pedem cálculo, justificativa ou explicação em poucas linhas. Um só pedido por questão: não divida em itens a), b).
+- Traga a resposta esperada: a resolução curta com o resultado final e o que o aluno precisa apresentar para ganhar a nota toda.
 
 Entrega: gere um arquivo do Word (.docx) para eu baixar, com as questões no formato abaixo. No Word, cada linha do formato é um parágrafo; use fonte comum, sem listas automáticas, sem tabelas e sem caixas de texto. Se você não conseguir gerar arquivo, escreva as questões como texto, no mesmo formato.
 
@@ -19,10 +29,11 @@ Formato das questões (obrigatório, o arquivo será lido por um programa):
 - Potências, índices e símbolos com caracteres comuns: m/s², 10⁵, ×, μ, Ω, Δ, θ, °C, v₀.
 - Antes das questões de cada nível, uma linha só com FÁCIL, MÉDIO ou DIFÍCIL.
 - Cada questão começa com o número e parêntese: 1) 2) 3) ... (numeração contínua).
-- Cada alternativa em uma linha própria, começando com A) B) C) D) E).
-- Logo depois da alternativa E, uma linha: Resposta: letra.
-- Uma linha em branco entre as questões. Nenhuma linha do enunciado pode começar com número seguido de parêntese ou de ponto.
-- No arquivo, não escreva resolução, comentários, título nem nada antes ou depois das questões.
+- Múltipla escolha: cada alternativa em uma linha própria, começando com A) B) C) D) E). Logo depois da alternativa E, uma linha: Resposta: letra.
+- Verdadeiro ou falso: cada afirmativa em uma linha própria, começando com ( ). Depois da última, uma linha com a resposta de cada afirmativa, na ordem: Resposta: V F F V.
+- Discursiva: depois do enunciado, uma linha começando com Resposta esperada: e a resolução (pode continuar nas linhas seguintes).
+- Uma linha em branco entre as questões. Nenhuma linha do enunciado ou da resposta esperada pode começar com número seguido de parêntese ou de ponto.
+- No arquivo, não escreva comentários, título nem nada antes ou depois das questões.
 
 Exemplo do formato:
 FÁCIL
@@ -34,11 +45,13 @@ D) alternativa
 E) alternativa
 Resposta: C
 
+2) Enunciado com a situação. Julgue as afirmativas.
+( ) afirmativa
+( ) afirmativa
+( ) afirmativa
+( ) afirmativa
+Resposta: V F F V
+
 MÉDIO
-2) Enunciado da questão...
-A) ...
-B) ...
-C) ...
-D) ...
-E) ...
-Resposta: A
+3) Enunciado da questão discursiva, com os dados.
+Resposta esperada: resolução curta, com o resultado final.
