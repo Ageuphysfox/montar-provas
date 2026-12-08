@@ -67,11 +67,11 @@
   "disciplinas": {
    "Física": {
     "arquivo": "banco-de-ia-fisica.json",
-    "total": 202
+    "total": 200
    }
   },
   "anos": "2026",
-  "total": 202
+  "total": 200
  },
  {
   "nome": "Fuvest (USP)",
