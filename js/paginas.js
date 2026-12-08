@@ -1,13 +1,12 @@
 // Divide a folha da prova em páginas A4 (para o PDF), sem depender da quebra automática do navegador
 // (no Chrome, colunas dentro de colunas e imagem "ao lado do texto" saíam com coluna vazia e figura longe do texto).
-// Regras: questão curta nunca se parte (vai inteira para a próxima coluna/página); questão alta pode continuar
+// Regras: a coluna/página é preenchida até o fim; a questão que não cabe continua
 // na seguinte, cortada só num ponto seguro (entre linhas, nunca no meio de figura, fórmula ou alternativa);
 // título "Questões discursivas" não fica sozinho no pé da página; colunas da última página ficam equilibradas.
 
 export const PAGINA = { largura: 794, altura: 1123 };   // A4 em px CSS
 const MM = 96 / 25.4;
 export const UTIL = PAGINA.altura - (8 + 8) * MM;       // altura útil (margens 8 mm em cima e embaixo; iguais a .pagina-pdf)
-const ALTA = 0.4 * UTIL;   // a partir daqui a questão pode se partir
 const MIN_TRECHO = 60;     // não deixa só uma linha solta no pé da coluna
 
 const caixa = e => e.getBoundingClientRect();
@@ -63,7 +62,6 @@ class Fluxo {
   novaPagina() {
     const pg = document.createElement('div');
     pg.className = 'pagina-pdf'; pg.lang = 'pt-BR';  // sem lang o PDF (html-to-image) não hifeniza e o texto justificado abre buracos
-    pg.lang = document.documentElement.lang || 'pt-BR'; // a cópia que vira imagem hifeniza igual à medida aqui
     this.folha = document.createElement('article');
     this.folha.className = this.classe;
     this.folha.style.cssText = this.estilo;
@@ -112,8 +110,9 @@ class Fluxo {
       const espaco = this.livre(col) - topo;                   // quanto do item cabe aqui
       const inteiro = caixa(conteudo).height;                   // altura do item todo
       const cheia = this.livre(col) > 0.85 * UTIL && col.firstElementChild === no;  // coluna vazia no alto da página
-      const alta = inteiro > ALTA || desde > 0;
-      let y = alta ? pontoDeCorte(conteudo, desde + (cheia ? 1 : MIN_TRECHO), desde + espaco) : null;
+      // pedido do dono (2026-12-08): só passa para a próxima coluna/página depois de encher esta; a questão
+      // que não cabe continua na seguinte, cortada num ponto seguro (nunca no meio de figura ou alternativa)
+      let y = pontoDeCorte(conteudo, desde + (cheia ? 1 : MIN_TRECHO), desde + espaco);
       if (y === null && cheia) y = desde + espaco;               // nem numa página inteira cabe: corta assim mesmo
       if (y === null) { no.remove(); this.avancar(); continue; }
       // corta: este pedaço fica aqui com altura fixa; o resto segue na próxima coluna
