@@ -11,7 +11,22 @@ const NQ = 12;
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const rowsFor = nq => Math.max(6, Math.ceil(nq / 2)); // linhas por coluna (até 12 questões: 6)
 const cardHeight = rows => 62 + 6.4 * (rows - 6);
-const bubbleCenter = (q, o, rows = 6) => [CARD.colX[q < rows ? 0 : 1][o], CARD.rowY(q % rows)];
+// Onde cada linha da prova fica no cartão. Verdadeiro ou falso seguidas dividem a linha do cartão:
+// duas afirmativas por linha (V F nas bolinhas A–B e D–E), para gastar a metade do espaço.
+// pos[q] = [linha do cartão, 0 ou 1 (qual metade)]; np = linhas usadas no cartão.
+function layoutCard(nq, vf = []) {
+  const pos = []; let row = 0;
+  for (let i = 0; i < nq; row++) {
+    if (vf[i] && i + 1 < nq && vf[i + 1]) { pos[i] = [row, 0]; pos[i + 1] = [row, 1]; i += 2; }
+    else { pos[i] = [row, 0]; i++; }
+  }
+  return { pos, np: row };
+}
+// lay = layoutCard(...); sem ele, a questão q ocupa a linha q
+const bubbleCenter = (q, o, rows = 6, lay) => {
+  const [row, half] = lay ? lay.pos[q] : [q, 0];
+  return [CARD.colX[row < rows ? 0 : 1][o + 3 * half], CARD.rowY(row % rows)];
+};
 
 // Peso maior no vermelho: caneta azul fica escura.
 function toGray(rgba, n) {
@@ -258,9 +273,16 @@ function readCard(rgba, w, h, nq = NQ, limiares = [0.72, 0.82, 0.62], vf = []) {
     const bin = binarize(g, w, h, k);
     const found = findCard(squareBlobs(bin, w, h), bin, w, h);
     if (found) {
-      if (found.rows !== rowsFor(nq)) return { ok: false, rows: found.rows };
-      const fills = readBubbles(g, w, h, found.H, found.rows);
-      return { ok: true, H: found.H, rows: found.rows, ch: cardHeight(found.rows), fills, answers: fills.map((f, i) => decideRow(f, vf[i])) };
+      const lay = layoutCard(nq, vf);
+      if (found.rows !== rowsFor(lay.np)) return { ok: false, rows: found.rows };
+      const fisicas = readBubbles(g, w, h, found.H, found.rows);
+      // uma entrada por linha da prova; nas de V/F, as duas bolinhas da metade dela
+      const fills = Array.from({ length: Math.max(nq, fisicas.length) }, (_, i) => {
+        if (i >= nq) return [0, 0, 0, 0, 0];
+        const [row, half] = lay.pos[i];
+        return vf[i] ? [...fisicas[row].slice(3 * half, 3 * half + 2), 0, 0, 0] : fisicas[row];
+      });
+      return { ok: true, H: found.H, rows: found.rows, ch: cardHeight(found.rows), fills, answers: fills.map((f, i) => i < nq ? decideRow(f, vf[i]) : { mark: '', check: false }) };
     }
   }
   return { ok: false };

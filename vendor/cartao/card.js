@@ -3,7 +3,7 @@
 // (claro o bastante para a leitura não contar como marca).
 const VF_GRAY = 0.74;
 function cardShapes(nq, vf = []) {
-  const rows = rowsFor(nq), ch = cardHeight(rows), m = CARD.marker, shapes = [];
+  const lay = layoutCard(nq, vf), rows = rowsFor(lay.np), ch = cardHeight(rows), m = CARD.marker, shapes = [];
   const box = (x, y, w, h) => shapes.push({ t: 'box', x, y, w, h });
   const line = (x1, y1, x2, y2, gray) => shapes.push({ t: 'line', x1, y1, x2, y2, gray });
   const text = (x, y, s, size, bold, align, gray = 0) => shapes.push({ t: 'text', x, y, s, size, bold, align, gray });
@@ -15,13 +15,13 @@ function cardShapes(nq, vf = []) {
   line(19, 11.8, 145, 11.8, 0);
   line(6, 14.8, 144, 14.8, 0.6);
   CARD.colX.forEach((xs, col) => {
-    if (nq > col * rows) xs.forEach((u, o) => text(u, 19.9, LETTERS[o], 3.5, true, 'center'));
+    if (lay.np > col * rows) xs.forEach((u, o) => text(u, 19.9, LETTERS[o], 3.5, true, 'center'));
   });
   for (let q = 0; q < nq; q++) {
-    const [first, v] = bubbleCenter(q, 0, rows);
+    const [first, v] = bubbleCenter(q, 0, rows, lay);
     text(first - 5, v + 1.25, String(q + 1), 3.5, true, 'right');
     for (let o = 0; o < (vf[q] ? 2 : LETTERS.length); o++) {
-      const u = bubbleCenter(q, o, rows)[0];
+      const u = bubbleCenter(q, o, rows, lay)[0];
       shapes.push({ t: 'ring', x: u, y: v, r: CARD.r });
       if (vf[q]) text(u, v + 1.05, 'VF'[o], 2.9, true, 'center', VF_GRAY);
     }
@@ -30,7 +30,7 @@ function cardShapes(nq, vf = []) {
   return { shapes, ch };
 }
 
-const cardsPerPage = nq => Math.max(1, Math.floor(277 / (cardHeight(rowsFor(nq)) + 28)));
+const cardsPerPage = (nq, vf = []) => Math.max(1, Math.floor(277 / (cardHeight(rowsFor(layoutCard(nq, vf).np)) + 28)));
 
 // Um cartão num canvas, com margem branca de 7 mm até o centro dos quadrados.
 function paintCard(canvas, nq, s, vf) {
@@ -60,7 +60,7 @@ const WIDTHS = { V: 667, F: 611, A: 722, B: 722, C: 722, D: 722, E: 667, M: 833,
 // PDF vetorial: folha A4 com vários cartões (ou, com solo, só um cartão na página).
 function cardPdf(nq, solo, vf) {
   const { shapes, ch } = cardShapes(nq, vf), K = 72 / 25.4;
-  const pageW = solo ? CARD.W + 14 : 210, pageH = solo ? ch + 14 : 297, per = solo ? 1 : cardsPerPage(nq);
+  const pageW = solo ? CARD.W + 14 : 210, pageH = solo ? ch + 14 : 297, per = solo ? 1 : cardsPerPage(nq, vf);
   const out = [], n = v => +v.toFixed(3), X = u => n(u * K), Y = v => n((pageH - v) * K);
   const txt = (u, v, s, size, bold, gray = 0) =>
     out.push(`BT /${bold ? 'B' : 'R'} ${n(size * K)} Tf ${gray} g ${X(u)} ${Y(v)} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET`);

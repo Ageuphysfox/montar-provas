@@ -47,7 +47,7 @@ export function ordenarItens(itens) {
 }
 
 // Verdadeiro ou falso: objetiva com vf = true, afirmativas = [html] e correta = 'VFFV' (uma letra por afirmativa).
-// Cada afirmativa ocupa uma linha do cartão (só com as bolinhas V e F).
+// Cada afirmativa vale uma linha do cartão (bolinhas V e F); no cartão, duas afirmativas seguidas dividem a mesma linha física.
 export const ehVf = q => q.tipo === 'objetiva' && !!q.vf;
 export const linhasCartao = q => ehVf(q) ? (q.afirmativas || []).length : 1;
 // vf[i] = true nas linhas de verdadeiro ou falso do cartão
