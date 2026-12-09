@@ -189,7 +189,7 @@ legend { font-weight: 600; color: var(--grafite); font-size: .95em; margin-botto
 .alt-linha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; align-items: start; }
 .alt-linha .marcar { border: 0; background: none; padding: .55rem 0 0; cursor: pointer; }
 .alt-linha .marcar[aria-pressed=true] .bolinha { background: var(--tinta); color: #fff; }
-.alt-linha.afirm { grid-template-columns: auto minmax(0, 1fr) auto; }
+.alt-linha.afirm, .alt-linha.com-tirar { grid-template-columns: auto minmax(0, 1fr) auto; }
 .alt-linha.afirm .segmentado { margin-top: .3rem; }
 .alt-linha .tirar { border: 0; background: none; font-size: 1.3rem; line-height: 1; color: var(--grafite); cursor: pointer; padding: .5rem .3rem; }
 #q-afirm { display: grid; gap: .5rem; }

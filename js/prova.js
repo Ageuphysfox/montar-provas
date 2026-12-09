@@ -30,6 +30,12 @@ function aparar(html) {
 }
 // "q₁ = 20 μC" não se parte no sinal de igual, nem "1 000" entre os grupos de algarismos
 const limpo = h => aparar(sanitizar(h || '')).replace(/ = /g, '&nbsp;=&nbsp;').replace(/(\d) (?=\d{3}(?!\d))/g, '$1&nbsp;');
+// quantas alternativas a questão tem: até a última com conteúdo (2 a 5); as vazias do fim não aparecem
+export function nAlternativas(alts) {
+  let n = 0;
+  (alts || []).slice(0, 5).forEach((a, i) => { if (!semConteudo(a)) n = i + 1; });
+  return Math.max(2, n);
+}
 export const fmtPts = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rotPts = v => `${fmtPts(v)} ${+v === 1 ? 'ponto' : 'pontos'}`;
 
@@ -89,9 +95,8 @@ function questaoHtml(item, n, gabarito) {
     }).join('') + '</ol>';
   } else if (q.tipo === 'objetiva') {
     if ((q.alternativas || []).every(semConteudo)) return h + '</section>'; // todas vazias = alternativas na imagem
-    h += '<ol class="alts">' + LETRAS.map((L, i) => {
+    h += '<ol class="alts">' + LETRAS.slice(0, nAlternativas(q.alternativas)).map((L, i) => {
       const alt = q.alternativas?.[i];
-      if (!alt && i >= 4 && !q.alternativas?.[4]) return '';
       const certa = gabarito && q.correta === L;
       return `<li class="${certa ? 'certa' : ''}"><span class="letra">${certa ? '●' : L + ')'}</span><div>${limpo(alt)}</div></li>`;
     }).join('') + '</ol>';

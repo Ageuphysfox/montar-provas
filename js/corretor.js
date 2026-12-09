@@ -43,3 +43,11 @@ export function enviarAoCorretor(provaC, armazenamento = globalThis.localStorage
   if (novo === null) throw new Error('Os dados do corretor neste navegador estão ilegíveis; use o arquivo para o corretor.');
   armazenamento.setItem(CHAVE_CORRETOR, novo);
 }
+
+// link que abre o Corretor já com o gabarito (vai por WhatsApp ou e-mail; não precisa de arquivo)
+export const SITE_CORRETOR = 'https://ageuphysfox.github.io/corretor-de-provas/';
+export function linkCorretor(provasC) {
+  const bytes = new TextEncoder().encode(JSON.stringify(arquivoCorretor(provasC)));
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return SITE_CORRETOR + '#gab=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}

@@ -7,8 +7,8 @@ import { criarEditor, comprimirImagensDoHtml } from './editor.js';
 import { lerDocx } from './docx.js';
 import { separar, textoParaBlocos } from './separar.js';
 import { sortear, distribuirPontos } from './sorteio.js';
-import { paraCorretor, enviarAoCorretor, arquivoCorretor } from './corretor.js';
-import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO, ehVf, linhasCartao } from './prova.js';
+import { paraCorretor, enviarAoCorretor, arquivoCorretor, linkCorretor } from './corretor.js';
+import { folhaProva, ordenarItens, fmtPts, INSTRUCOES_PADRAO, ehVf, linhasCartao, nAlternativas } from './prova.js';
 import { baixarPdf } from './pdf.js';
 import { paginarProva, PAGINA, LETRA_AJUSTE } from './paginas.js';
 import { gerarVersoes } from './versoes.js';
@@ -108,7 +108,7 @@ function tira(q, botoes = [], extras = {}) {
   const alts = q.vf ? `<ol class="alts-q vf">${(q.afirmativas || []).map((a, i) => `<li><span class="bolinha">${esc((q.correta || '')[i] || '?')}</span><div>${sanitizar(a)}</div></li>`).join('')}</ol>`
     : altsVazias ? `<p class="ajuda" style="margin-top:.4rem">Alternativas na imagem (só a letra certa vai para o cartão).</p>`
     : q.tipo === 'objetiva'
-    ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.map((L, i) => q.alternativas?.[i] || i < 4 ? `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>` : '').join('')}</ol>`
+    ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.slice(0, nAlternativas(q.alternativas)).map((L, i) => `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>`).join('')}</ol>`
     : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.espaco === 'quadro' ? `quadro em branco da altura de ${q.linhas || 6} linhas` : `${q.linhas || 6} linhas para resposta`}.</p>`;
   el.innerHTML = `
     <div class="lado"><span class="bolinha cheia ${q.nivel || ''}" title="${NOME_NIVEL[q.nivel] || 'Sem nível'}">${q.nivel || '?'}</span></div>
@@ -191,11 +191,30 @@ const dq = $('dlg-questao');
 const edEnunciado = criarEditor($('q-enunciado'), { rotulo: 'Enunciado' });
 const edAlts = LETRAS.map(L => {
   const linha = document.createElement('div');
-  linha.className = 'alt-linha';
-  linha.innerHTML = `<button type="button" class="marcar" data-letra="${L}" aria-pressed="false" title="Marcar ${L} como certa"><span class="bolinha">${L}</span></button><div></div>`;
+  linha.className = 'alt-linha com-tirar';
+  linha.innerHTML = `<button type="button" class="marcar" data-letra="${L}" aria-pressed="false" title="Marcar ${L} como certa"><span class="bolinha">${L}</span></button><div></div><button type="button" class="tirar" title="Tirar a alternativa ${L}" aria-label="Tirar a alternativa ${L}">×</button>`;
   $('q-alts').append(linha);
-  return criarEditor(linha.lastElementChild, { rotulo: 'Alternativa ' + L, compacto: true });
+  return criarEditor(linha.children[1], { rotulo: 'Alternativa ' + L, compacto: true });
 });
+// quantas alternativas aparecem (2 a 5): as outras linhas ficam escondidas e vazias
+let nAlts = 5;
+function mostrarAlts(n = nAlts) {
+  nAlts = Math.min(5, Math.max(2, n));
+  [...$('q-alts').children].forEach((l, i) => { l.hidden = i >= nAlts; l.querySelector('.tirar').hidden = nAlts <= 2; });
+  $('q-mais-alt').hidden = nAlts >= 5;
+}
+// tirar a alternativa i: as de baixo sobem (as letras seguem em sequência) e a marca da certa acompanha
+function tirarAlt(i) {
+  if (nAlts <= 2) return;
+  for (let j = i; j < nAlts - 1; j++) edAlts[j].definirHtml(edAlts[j + 1].obterHtml());
+  edAlts[nAlts - 1].definirHtml('');
+  const c = LETRAS.indexOf(qCorreta);
+  if (c === i) qCorreta = ''; else if (c > i) qCorreta = LETRAS[c - 1];
+  marcarGrupo('#q-alts .marcar', 'letra', qCorreta);
+  mostrarAlts(nAlts - 1);
+}
+$('q-alts').addEventListener('click', e => { const b = e.target.closest('.tirar'); if (b) tirarAlt([...$('q-alts').children].indexOf(b.closest('.alt-linha'))); });
+$('q-mais-alt').onclick = () => mostrarAlts(nAlts + 1);
 const edEsperada = criarEditor($('q-esperada'), { rotulo: 'Resposta esperada', compacto: true });
 let qTipo = 'objetiva', qCorreta = '', qNivel = '', qEspaco = 'linhas';
 const marcarGrupo = (sel, atr, valor) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[atr] === valor));
@@ -242,6 +261,8 @@ function abrirQuestao(q, modo = 'salvar') {
   definirTipo(q?.vf ? 'vf' : q?.tipo || 'objetiva');
   edEnunciado.definirHtml(q?.enunciado || '');
   edAlts.forEach((ed, i) => ed.definirHtml(q?.alternativas?.[i] || ''));
+  // questão com alternativas escritas mostra só as que tem (2 a 5); nova, vazia ou com as alternativas na imagem começa com 5
+  mostrarAlts(q && !q.vf && q.tipo === 'objetiva' && (q.alternativas || []).some(a => textoPuro(a || '').trim() || /<img|class="f"/.test(a || '')) ? nAlternativas(q.alternativas) : 5);
   edEsperada.definirHtml(q?.esperada || '');
   qCorreta = q?.vf ? '' : q?.correta || ''; marcarGrupo('#q-alts .marcar', 'letra', qCorreta);
   qNivel = q?.nivel || ''; marcarGrupo('#q-nivel [data-nivel]', 'nivel', qNivel);
@@ -785,6 +806,16 @@ $('bt-corretor').onclick = tentar(async () => {
   const lista = provaParaCorretor();
   lista.forEach(c => enviarAoCorretor(c));
   toast(lista.length > 1 ? `Gabaritos dos tipos ${lista.map(c => c.id.slice(-1)).join(', ')} enviados ao Corretor deste navegador.` : 'Gabarito enviado ao Corretor deste navegador. Abra o Corretor para corrigir.');
+});
+$('bt-link-corretor').onclick = tentar(async () => {
+  if (!conferirAntesDeImprimir()) return;
+  await garantirSalva();
+  const lista = provaParaCorretor();
+  if (lista.length > 1) { toast('Com versões A, B…, cada tipo tem o seu link: use "Arquivo" ou "Mandar para o Corretor".'); return; }
+  const link = linkCorretor(lista);
+  if (navigator.share) { try { await navigator.share({ title: 'Gabarito: ' + (provaAtual.titulo || 'Prova'), text: 'Abra no Corretor para importar o gabarito:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(link); toast('Link copiado. Cole no WhatsApp e abra no celular.'); }
+  catch (e) { window.prompt('Copie o link e abra no celular:', link); }
 });
 $('bt-arquivo-corretor').onclick = tentar(async () => {
   if (!conferirAntesDeImprimir()) return;
