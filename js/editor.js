@@ -13,8 +13,13 @@ const TAMANHOS = [['p', 'Pequena'], ['m', 'Média'], ['g', 'Grande'], ['', 'Orig
 const POSICOES = [['e', 'Esquerda'], ['', 'Centro'], ['d', 'Direita'], ['lado-e', 'Ao lado, à esquerda'], ['lado', 'Ao lado, à direita'], ['linha', 'Na linha do texto']];
 
 // Reduz a imagem (≤ 1000 px, ~120 KB) para caber no banco gratuito
-export async function comprimirImagem(blob, lado = 1000, alvo = 160000) {
-  const bmp = await createImageBitmap(blob);
+// corte = [esquerda, topo, direita, base], em fração da imagem (o recorte feito no Word)
+export async function comprimirImagem(blob, lado = 1000, alvo = 160000, corte = null) {
+  let bmp = await createImageBitmap(blob);
+  if (corte) {
+    const [l, t, r, b] = corte, w = bmp.width, h = bmp.height;
+    bmp = await createImageBitmap(bmp, Math.round(l * w), Math.round(t * h), Math.max(1, Math.round((1 - l - r) * w)), Math.max(1, Math.round((1 - t - b) * h)));
+  }
   const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
@@ -34,8 +39,10 @@ export async function comprimirImagensDoHtml(html) {
   const d = document.createElement('div');
   d.innerHTML = html;
   for (const img of d.querySelectorAll('img')) {
-    if (img.src.length < 60000 && /^data:image\/(webp|jpeg)/.test(img.src)) continue;
-    try { img.src = await comprimirImagem(await (await fetch(img.src)).blob()); } catch (e) { img.remove(); }
+    const corte = img.dataset.corte?.split(',').map(Number);
+    delete img.dataset.corte;
+    if (!corte && img.src.length < 60000 && /^data:image\/(webp|jpeg)/.test(img.src)) continue;
+    try { img.src = await comprimirImagem(await (await fetch(img.src)).blob(), 1000, 160000, corte); } catch (e) { img.remove(); }
   }
   return d.innerHTML;
 }

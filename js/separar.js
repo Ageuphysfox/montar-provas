@@ -7,7 +7,7 @@ const normal = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().rep
 
 const AVISO_IMAGEM = 'Se as alternativas estão na imagem, escolha a letra certa em Resposta.';
 const RE_QUESTAO = /^\s*(?:QUEST[AÃ]O\s*)?(\d{1,3})\s*(?:\)|[.:\-–—](?=\s|$)|º\)?)\s*/i;
-const RE_QUESTAO_PALAVRA = /^\s*QUEST[AÃ]O\s+(\d{1,3})\b\s*[.:\-–—)]?\s*/i;
+const RE_QUESTAO_PALAVRA = /^\s*[(\[]?\s*QUEST[AÃ]O\s+(?:N[º°.]\s*)?(\d{1,3})\b\s*[.:\-–—)\]]?\s*/i;
 const RE_ALT = /^\s*\(?([A-Ea-e])\s*[).]\s*/;
 const RE_RESPOSTA = /^\s*(?:RESPOSTA|RESP\.?|GABARITO|ALTERNATIVA CORRETA)\s*[:\-–]?\s*\(?([A-Ea-e])\)?\s*\.?\s*$/i;
 // verdadeiro ou falso: "( ) afirmativa" (ou "(V) ..."/"(F) ...") e "Resposta: V F F V"
@@ -53,24 +53,36 @@ function runsParaHtml(runs) {
       if (r.b) s = `<b>${s}</b>`;
       h += s;
     } else if (r.t === 'formula') h += `<span class="f" data-tex="${esc(r.tex)}"></span>`;
-    else if (r.t === 'img') h += `<img src="${esc(r.src)}">`;
+    else if (r.t === 'img') h += `<img src="${esc(r.src)}"${r.tam ? ` data-tam="${r.tam}"` : ''}${r.corte ? ` data-corte="${r.corte}"` : ''}>`;
     else if (r.t === 'quebra') h += '<br>';
   }
   return h.replace(/^\s+|\s+$/g, '');
 }
 
-// "a) 8 b) 9 c) 9,8" num só bloco de texto → partes [ '8', '9', '9,8' ] (só se houver a), b), c) em sequência)
-function alternativasNaLinha(bloco) {
+// "a) 8 b) 9 c) 9,8" num só bloco de texto → partes [ '8', '9', '9,8' ] (só se houver a), b), c) em sequência).
+// semA: o "a)" é a numeração automática do Word, então o texto já começa na alternativa A e a próxima marca é "b)".
+function alternativasNaLinha(bloco, semA = false) {
   if (!bloco.runs.every(r => r.t === 'texto')) return null;
   const s = textoDoBloco(bloco);
-  const marcas = [...s.matchAll(/(?:^|\s)\(?([a-eA-E])\)\s*/g)];
+  const marcas = [...s.matchAll(/(?:^|\s)\(?([a-eA-E])\)\s*/g)].map(m => ({ letra: m[1].toUpperCase(), index: m.index, ini: m.index + m[0].length }));
+  if (semA) marcas.unshift({ letra: 'A', index: 0, ini: 0 });
   if (marcas.length < 3) return null;
-  for (let i = 0; i < marcas.length; i++) if (marcas[i][1].toUpperCase() !== LETRAS[i]) return null;
-  return marcas.map((m, i) => {
-    const ini = m.index + m[0].length, fim = i + 1 < marcas.length ? marcas[i + 1].index : s.length;
-    return esc(s.slice(ini, fim).trim());
+  for (let i = 0; i < marcas.length; i++) if (marcas[i].letra !== LETRAS[i]) return null;
+  // quanto de cada parte está em vermelho/marca-texto (pontuação não conta)
+  const cor = [...bloco.runs.map(r => (r.marca ? '1' : '0').repeat(r.s.length)).join('')];
+  let certa = '', maior = 0, empate = false;
+  const partes = marcas.map((m, i) => {
+    const fim = i + 1 < marcas.length ? marcas[i + 1].index : s.length;
+    let n = 0;
+    for (let k = m.ini; k < fim; k++) if (cor[k] === '1' && /[\p{L}\p{N}]/u.test(s[k])) n++;
+    if (n > maior) { maior = n; certa = m.letra; empate = false; } else if (n && n === maior) empate = true;
+    return esc(s.slice(m.ini, fim).trim());
   });
+  return { partes, certa: empate ? '' : certa };
 }
+
+// resposta marcada em vermelho/marca-texto
+const temMarca = runs => runs.some(r => r.marca && (r.t !== 'texto' || r.s.trim()));
 
 // ﬁ, ﬂ, ﬀ... (texto copiado de PDF) → letras normais
 const semLigadura = s => s.replace(/[ﬀ-ﬆ]/g, c => c.normalize('NFKC'));
@@ -108,6 +120,9 @@ export function separar(entrada) {
     q.enunciado = q.partes.map(h => `<p>${h}</p>`).join('');
     const ultima = q.partes.at(-1) || '';
     delete q.partes;
+    // sem "Resposta:" escrita, vale a única alternativa em vermelho ou com marca-texto
+    if (!q.correta && q.marcadas.length === 1) q.correta = q.marcadas[0];
+    delete q.marcadas;
     if (q.esperadaPartes) q.esperada = q.esperadaPartes.filter(Boolean).map(h => `<p>${h}</p>`).join('');
     delete q.esperadaPartes;
     const n = q.alternativas.length;
@@ -163,7 +178,7 @@ export function separar(entrada) {
       const runs = mq && !(lista && lista.tipo === 'numero') ? cortarInicio(bloco.runs, mq[0].length) : bloco.runs;
       atual = {
         numero: mq && !(lista && lista.tipo === 'numero') ? +mq[1] : questoes.length + 1,
-        nivel, correta: '', alternativas: [], afirmativas: [], marcasVf: [], partes: [], avisos: [],
+        nivel, correta: '', alternativas: [], marcadas: [], afirmativas: [], marcasVf: [], partes: [], avisos: [],
       };
       const h = runsParaHtml(runs);
       if (h) atual.partes.push(h);
@@ -194,12 +209,17 @@ export function separar(entrada) {
     }
 
     const prox = LETRAS[atual.alternativas.length];
-    if (lista && lista.tipo === 'letra' && prox) { atual.alternativas.push(runsParaHtml(bloco.runs)); continue; }
-    const ma = RE_ALT.exec(texto);
-    if (ma && ma[1].toUpperCase() === prox) {
-      const naLinha = atual.alternativas.length === 0 ? alternativasNaLinha(bloco) : null;
-      if (naLinha) atual.alternativas.push(...naLinha.slice(0, 5));
-      else atual.alternativas.push(runsParaHtml(cortarInicio(bloco.runs, ma[0].length)));
+    const daLista = lista && lista.tipo === 'letra' && prox;
+    const ma = !daLista && RE_ALT.exec(texto);
+    if (daLista || (ma && ma[1].toUpperCase() === prox)) {
+      const naLinha = atual.alternativas.length === 0 ? alternativasNaLinha(bloco, daLista && !/^\s*\(?a\)/i.test(texto)) : null;
+      if (naLinha) {
+        atual.alternativas.push(...naLinha.partes.slice(0, 5));
+        if (naLinha.certa) atual.marcadas.push(naLinha.certa);
+      } else {
+        atual.alternativas.push(runsParaHtml(daLista ? bloco.runs : cortarInicio(bloco.runs, ma[0].length)));
+        if (temMarca(bloco.runs)) atual.marcadas.push(prox);
+      }
       continue;
     }
     if (atual.alternativas.length) {

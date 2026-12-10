@@ -6,6 +6,27 @@ import { ommlParaLatex } from './omml.js';
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' };
 export const AVISO_FORMULA_ANTIGA = '[fórmula antiga do Word: insira de novo]';
 
+// largura útil de uma coluna da prova, em cm: a figura entra com a mesma proporção que tinha no Word
+const COLUNA_CM = 9.5;
+
+// vermelho ou marca-texto: é como o professor costuma marcar a resposta certa no gabarito
+const marcado = rPr => {
+  const cor = /^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(val(rPr, 'w:color') || '');
+  if (cor && parseInt(cor[1], 16) >= 0xB0 && parseInt(cor[2], 16) <= 0x40 && parseInt(cor[3], 16) <= 0x40) return true;
+  return ligado(rPr, 'w:highlight');
+};
+
+// tamanho e recorte que a figura tem no Word
+function medidas(desenho) {
+  const m = {};
+  const cm = +(acha(desenho, 'wp:extent')?.attrs.cx || 0) / 360000;
+  if (cm) { const p = cm / COLUNA_CM; m.tam = p >= 0.8 ? 'g' : p >= 0.42 ? 'm' : 'p'; }
+  const r = acha(desenho, 'a:srcRect')?.attrs || {};
+  const corte = ['l', 't', 'r', 'b'].map(k => Math.max(0, +(r[k] || 0) / 100000));
+  if (corte.some(v => v > 0.005)) m.corte = corte.map(v => +v.toFixed(4)).join(',');
+  return m;
+}
+
 const ligado = (rPr, nome) => {
   const v = val(rPr, nome);
   return v !== undefined && v !== '0' && v !== 'false' && v !== 'none';
@@ -59,6 +80,7 @@ export async function lerDocx(dados, JSZip) {
           const va = val(rPr, 'w:vertAlign');
           if (va === 'superscript') fmt.sup = true;
           if (va === 'subscript') fmt.sub = true;
+          if (marcado(rPr)) fmt.marca = true;
           for (const c of f.filhos) {
             if (c.nome === 'w:t') saida.push({ t: 'texto', s: textoDe(c), ...fmt });
             else if (c.nome === 'w:tab') saida.push({ t: 'texto', s: ' ', ...fmt });
@@ -66,7 +88,7 @@ export async function lerDocx(dados, JSZip) {
             else if (c.nome === 'w:drawing') {
               const blip = acha(c, 'a:blip');
               const im = blip && await imagem(blip.attrs['r:embed']);
-              if (im?.src) saida.push({ t: 'img', src: im.src });
+              if (im?.src) saida.push({ t: 'img', src: im.src, ...medidas(c) });
               else if (im?.falta) { avisos.add('Há imagens em formato que o navegador não mostra (WMF/EMF): insira de novo.'); saida.push({ t: 'texto', s: '[imagem não lida]', falta: true }); }
             } else if (c.nome === 'w:object' || c.nome === 'w:pict') {
               const ole = acha(c, 'o:OLEObject');

@@ -357,6 +357,8 @@ const lerImportacao = tentar(async () => {
     for (const q of r.questoes) {
       q.enunciado = await comprimirImagensDoHtml(q.enunciado);
       q.alternativas = await Promise.all(q.alternativas.map(comprimirImagensDoHtml));
+      if (q.afirmativas) q.afirmativas = await Promise.all(q.afirmativas.map(comprimirImagensDoHtml));
+      if (q.esperada) q.esperada = await comprimirImagensDoHtml(q.esperada);
       importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: q.esperada || '', compartilhada: false });
     }
     mostrarConferencia(avisos);
