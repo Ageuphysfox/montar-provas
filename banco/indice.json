@@ -63,17 +63,6 @@
   "total": 2739
  },
  {
-  "nome": "Banco de IA",
-  "disciplinas": {
-   "Física": {
-    "arquivo": "banco-de-ia-fisica.json",
-    "total": 200
-   }
-  },
-  "anos": "2026",
-  "total": 200
- },
- {
   "nome": "Fuvest (USP)",
   "disciplinas": {
    "Matemática": {

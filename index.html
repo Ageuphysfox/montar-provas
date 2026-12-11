@@ -95,8 +95,8 @@
     <!-- banco de questões de vestibulares (arquivos estáticos em banco/, gerados por banco_enem/exportar_site.py) -->
     <section id="v-enem" role="tabpanel" hidden>
       <div class="cab-tela">
-        <div><h2>Banco de questões</h2><p>Vestibulares e Banco de IA. A questão entra como cópia nas suas, com a fonte no início.</p></div>
-        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="true">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="false">Banco público</button></div>
+        <div><h2>Banco de questões</h2><p>Provas de vestibulares. A questão entra como cópia nas suas, com a fonte no início.</p></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="true">Vestibulares</button><button type="button" data-ir="campus" aria-pressed="false">Banco público</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="e-busca" placeholder="Procurar (ex.: chuveiro, lente)" aria-label="Procurar no banco de questões">
@@ -116,16 +116,19 @@
     <section id="v-campus" role="tabpanel" hidden>
       <div class="cab-tela">
         <div><h2>Banco público</h2><p>Questões que os professores tornaram públicas. Copie para as suas e use como quiser.</p></div>
-        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="false">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="true">Banco público</button></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="false">Vestibulares</button><button type="button" data-ir="campus" aria-pressed="true">Banco público</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="c-busca" placeholder="Procurar" aria-label="Procurar no banco público">
         <select id="c-disciplina" aria-label="Disciplina"></select>
+        <select id="c-assunto" aria-label="Assunto"><option value="">Todos os assuntos</option></select>
         <select id="c-nivel" aria-label="Nível">
           <option value="">Todos os níveis</option><option value="F">Fácil</option><option value="M">Médio</option><option value="D">Difícil</option>
         </select>
       </div>
+      <p class="ajuda" id="c-resumo"></p>
       <div class="lista" id="lista-campus"></div>
+      <button class="bt" id="c-mais" hidden style="margin:1rem auto 0;display:block">Mostrar mais</button>
     </section>
 
     <!-- montar prova -->

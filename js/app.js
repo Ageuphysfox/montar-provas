@@ -454,32 +454,61 @@ function prepararCampus() {
     else $('lista-campus').innerHTML = '<div class="vazio"><h3>Escolha uma disciplina</h3><p>Aparecem as questões públicas dessa disciplina.</p></div>';
   }
 }
+// Botões de uma questão de banco: a de outra pessoa (ou que vem com o site) entra como cópia nas do professor,
+// reaproveitando a que já houver; a própria vai a original.
+function botoesDeBanco(q, redesenhar) {
+  const minha = !!q.dono && q.dono === eu.uid;
+  const ja = () => minha ? porId().get(q.id) : minhas.find(m => m.copiaDe === q.id);
+  const naProva = !!ja() && provaAtual.itens.some(i => i.q === ja().id);
+  const pegar = async () => {
+    if (ja()) return ja();
+    const id = minha ? q.id : await nuvem.copiarQuestao({ ...q, avisos: undefined });
+    await recarregarQuestoes();
+    return porId().get(id);
+  };
+  const botoes = naProva ? [{ texto: 'Tirar da prova', acao: () => { tirarDaProva(ja().id); redesenhar(); } }] : [
+    { texto: 'Pôr na prova', classe: 'principal', acao: async () => { porNaProva([await pegar()]); redesenhar(); } },
+    ...(minha ? [] : [{ texto: 'Copiar para minhas questões', acao: async () => { await pegar(); redesenhar(); toast('Copiada para Minhas questões. Edite à vontade.'); } }]),
+  ];
+  return { botoes, naProva, copiada: !minha && !!ja() };
+}
+function tiraDeBanco(q, redesenhar, extras = {}, maisBotoes = []) {
+  const { botoes, naProva, copiada } = botoesDeBanco(q, redesenhar);
+  const t = tira(extras.autor && q.dono === eu.uid ? { ...q, autor: 'você' } : q, [...botoes, ...maisBotoes], { ...extras, naProva });
+  if (copiada && !naProva) t.querySelector('.meta').insertAdjacentHTML('beforeend', '<span class="etiqueta campus">Já está nas suas questões</span>');
+  return t;
+}
+let doSite = null; // questões que já vêm com o site e aparecem no banco público (banco/publico.json)
+let campusMostrando = 20;
 const buscarCampus = tentar(async () => {
   const d = $('c-disciplina').value;
   if (!d) return;
   $('lista-campus').innerHTML = '<p class="carregando">Procurando…</p>';
-  campus = await nuvem.bancoCampus(d);
+  doSite ||= await baixarJson('banco/publico.json', () => {});
+  const dosProfessores = await nuvem.bancoCampus(d);
+  if (d !== $('c-disciplina').value) return; // trocou de disciplina enquanto carregava
+  campus = [...dosProfessores, ...doSite.filter(q => q.disciplina === d).map(q => ({ ...q, autor: 'IA' }))];
   for (const q of campus) q._texto = textoPuro(q.enunciado + ' ' + (q.alternativas || []).join(' ') + ' ' + q.conteudo).toLowerCase();
+  preencherSelect($('c-assunto'), unicos(campus.map(q => q.conteudo)), 'Todos os assuntos');
+  campusMostrando = 20;
   mostrarCampus();
 });
 function mostrarCampus() {
-  const vis = filtrar(campus, { busca: $('c-busca').value, nivel: $('c-nivel').value });
+  const vis = filtrar(campus, { busca: $('c-busca').value, conteudo: $('c-assunto').value, nivel: $('c-nivel').value });
   const alvo = $('lista-campus');
+  $('c-resumo').textContent = campus.length ? `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== campus.length ? ` de ${campus.length}` : ''}.` : '';
+  $('c-mais').hidden = vis.length <= campusMostrando;
+  $('c-mais').textContent = `Mostrar mais (${vis.length - campusMostrando} restantes)`;
   if (!campus.length) { alvo.innerHTML = `<div class="vazio"><h3>Ainda não há questões de ${esc($('c-disciplina').value)} no banco</h3><p>Torne as suas públicas: em Minhas questões, toque em <b>Tornar pública</b>.</p></div>`; return; }
   if (!vis.length) { alvo.innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>'; return; }
-  alvo.replaceChildren(...vis.map(q => {
-    const minha = q.dono === eu.uid;
-    const bts = minha ? [] : [
-      { texto: 'Pôr na prova', classe: 'principal', acao: async () => { const id = await nuvem.copiarQuestao(q); await recarregarQuestoes(); porNaProva([porId().get(id)]); } },
-      { texto: 'Copiar para minhas questões', acao: async () => { await nuvem.copiarQuestao(q); await recarregarQuestoes(); toast('Copiada para Minhas questões. Edite à vontade.'); } },
-    ];
-    if (eu.admin && !minha) bts.push({ texto: 'Retirar do banco público', classe: 'leve perigo', acao: async () => { if (!await confirmar('Retirar esta questão do banco público? Ela continua com o autor.', 'Retirar')) return; await nuvem.retirarDoBanco(q.id); campus = campus.filter(x => x.id !== q.id); mostrarCampus(); toast('Questão retirada do banco.'); } });
-    const t = tira({ ...q, autor: minha ? 'você' : q.autor }, bts, { autor: true });
-    return t;
+  alvo.replaceChildren(...vis.slice(0, campusMostrando).map(q => {
+    const retirar = eu.admin && q.dono && q.dono !== eu.uid ? [{ texto: 'Retirar do banco público', classe: 'leve perigo', acao: async () => { if (!await confirmar('Retirar esta questão do banco público? Ela continua com o autor.', 'Retirar')) return; await nuvem.retirarDoBanco(q.id); campus = campus.filter(x => x.id !== q.id); mostrarCampus(); toast('Questão retirada do banco.'); } }] : [];
+    return tiraDeBanco(q, mostrarCampus, { autor: true }, retirar);
   }));
 }
 $('c-disciplina').addEventListener('change', buscarCampus);
-['c-busca', 'c-nivel'].forEach(id => $(id).addEventListener('input', mostrarCampus));
+['c-busca', 'c-assunto', 'c-nivel'].forEach(id => $(id).addEventListener('input', () => { campusMostrando = 20; mostrarCampus(); }));
+$('c-mais').onclick = () => { campusMostrando += 20; mostrarCampus(); };
 
 /* ---------- banco de questões de vestibulares (arquivos estáticos do próprio site) ---------- */
 const FONTES = {
@@ -538,22 +567,7 @@ function mostrarEnem() {
   const ano = $('e-ano').value, so = $('e-ok').checked;
   const vis = filtrar(enem.lista, { busca: $('e-busca').value, conteudo: $('e-assunto').value }).filter(q => (!ano || q.ano === +ano) && (!so || !q.avisos.some(a => !a.includes('disciplina incerta'))));
   $('e-resumo').textContent = `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== enem.lista.length ? ` de ${enem.lista.length}` : ''}.`;
-  const usadas = new Set(minhas.map(q => q.copiaDe).filter(Boolean));
-  const naProva = new Set(provaAtual.itens.map(i => porId().get(i.q)?.copiaDe).filter(Boolean));
-  $('lista-enem').replaceChildren(...vis.slice(0, enem.mostrando).map(q => {
-    const pegar = async () => { // usa a cópia que o professor já tem, para não duplicar
-      const ja = minhas.find(m => m.copiaDe === q.id);
-      if (ja) return ja;
-      const id = await nuvem.copiarQuestao({ ...q, avisos: undefined }); await recarregarQuestoes(); return porId().get(id);
-    };
-    const bts = naProva.has(q.id) ? [{ texto: 'Tirar da prova', acao: () => { tirarDaProva(minhas.find(m => m.copiaDe === q.id).id); mostrarEnem(); } }] : [
-      { texto: 'Pôr na prova', classe: 'principal', acao: async () => { porNaProva([await pegar()]); mostrarEnem(); } },
-      { texto: 'Copiar para minhas questões', acao: async () => { await pegar(); mostrarEnem(); toast('Copiada para Minhas questões. Edite à vontade.'); } },
-    ];
-    const t = tira(q, bts, { naProva: naProva.has(q.id) });
-    if (usadas.has(q.id) && !naProva.has(q.id)) t.querySelector('.meta').insertAdjacentHTML('beforeend', '<span class="etiqueta campus">Já está nas suas questões</span>');
-    return t;
-  }));
+  $('lista-enem').replaceChildren(...vis.slice(0, enem.mostrando).map(q => tiraDeBanco(q, mostrarEnem)));
   if (!vis.length) $('lista-enem').innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>';
   $('e-mais').hidden = vis.length <= enem.mostrando;
   $('e-mais').textContent = `Mostrar mais (${vis.length - enem.mostrando} restantes)`;
