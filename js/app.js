@@ -114,6 +114,7 @@ function tira(q, botoes = [], extras = {}) {
     <div class="lado"><span class="bolinha cheia ${q.nivel || ''}" title="${NOME_NIVEL[q.nivel] || 'Sem nível'}">${q.nivel || '?'}</span></div>
     <div class="corpo">
       <div class="meta">${etiquetas}
+        ${q.criado ? `<span>salva em ${new Date(q.criado).toLocaleDateString('pt-BR')} às ${new Date(q.criado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(q.autor || '?')}</span>` : ''}
         ${q.tipo === 'objetiva' && !q.correta ? '<span class="etiqueta alerta">Sem resposta marcada</span>' : ''}
         ${(q.avisos || []).map(a => `<span class="etiqueta alerta">${esc(a)}</span>`).join('')}
       </div>
