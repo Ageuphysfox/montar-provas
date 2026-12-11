@@ -13,4 +13,4 @@ export const ADMINS = ["ageu.almeida@ifto.edu.br"];
 
 export const DOMINIO = 'ifto.edu.br';
 
-export const VERSAO = '10/12 16h11';
+export const VERSAO = '11/12 16h07';

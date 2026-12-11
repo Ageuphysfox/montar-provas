@@ -67,13 +67,8 @@ export async function minhasQuestoes() {
     .sort((a, b) => b.atualizado - a.atualizado);
 }
 
-export async function bancoCampus(disciplina) {
-  const q = F.query(F.collection(db, 'questoes'), F.where('compartilhada', '==', true), F.where('disciplina', '==', disciplina), F.limit(200));
-  return docs(await F.getDocs(q)).sort((a, b) => b.atualizado - a.atualizado);
-}
-
 export async function salvarQuestao(q) {
-  const dados = { ...limpa(q), dono: eu().uid, autor: eu().nome, atualizado: Date.now() };
+  const dados = { ...limpa(q), compartilhada: false, dono: eu().uid, autor: eu().nome, atualizado: Date.now() };
   if (JSON.stringify(dados).length > 900000) throw new Error('A questão ficou grande demais (imagens). Use imagens menores.');
   if (q.id) { await F.setDoc(F.doc(db, 'questoes', q.id), { ...dados, criado: q.criado || Date.now() }); return q.id; }
   const ref = await F.addDoc(F.collection(db, 'questoes'), { ...dados, criado: Date.now() });
@@ -81,8 +76,7 @@ export async function salvarQuestao(q) {
 }
 
 export const apagarQuestao = id => F.deleteDoc(F.doc(db, 'questoes', id));
-export const copiarQuestao = q => salvarQuestao({ ...q, id: null, criado: null, compartilhada: false, copiaDe: q.id });
-export const retirarDoBanco = id => F.updateDoc(F.doc(db, 'questoes', id), { compartilhada: false });
+export const copiarQuestao = q => salvarQuestao({ ...q, id: null, criado: null, copiaDe: q.id });
 
 /* ---------- provas ---------- */
 export async function minhasProvas() {
