@@ -96,6 +96,7 @@
     <section id="v-enem" role="tabpanel" hidden>
       <div class="cab-tela">
         <div><h2>Banco de questões</h2><p>Vestibulares e Banco de IA. A questão entra como cópia nas suas, com a fonte no início.</p></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="true">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="false">Banco público</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="e-busca" placeholder="Procurar (ex.: chuveiro, lente)" aria-label="Procurar no banco de questões">
@@ -109,6 +110,22 @@
       <div class="lista" id="lista-enem"></div>
       <button class="bt" id="e-mais" hidden style="margin:1rem auto 0;display:block">Mostrar mais</button>
       <p class="ajuda" style="margin-top:1.2rem" id="e-fonte"></p>
+    </section>
+
+    <!-- banco público -->
+    <section id="v-campus" role="tabpanel" hidden>
+      <div class="cab-tela">
+        <div><h2>Banco público</h2><p>Questões que os professores tornaram públicas. Copie para as suas e use como quiser.</p></div>
+        <div class="segmentado mini troca-banco"><button type="button" data-ir="enem" aria-pressed="false">Vestibulares e IA</button><button type="button" data-ir="campus" aria-pressed="true">Banco público</button></div>
+      </div>
+      <div class="filtros">
+        <input type="search" id="c-busca" placeholder="Procurar" aria-label="Procurar no banco público">
+        <select id="c-disciplina" aria-label="Disciplina"></select>
+        <select id="c-nivel" aria-label="Nível">
+          <option value="">Todos os níveis</option><option value="F">Fácil</option><option value="M">Médio</option><option value="D">Difícil</option>
+        </select>
+      </div>
+      <div class="lista" id="lista-campus"></div>
     </section>
 
     <!-- montar prova -->
@@ -288,6 +305,7 @@
           <button type="button" data-nivel="D" aria-pressed="false"><span class="bolinha D">D</span>Difícil</button>
         </div>
       </fieldset>
+      <label style="display:flex;gap:.6rem;align-items:center;font-weight:600"><input type="checkbox" id="q-compartilhada" style="width:22px;height:22px">Tornar pública (outros professores do IFTO podem ver e copiar)</label>
       <p class="ajuda" id="q-aviso" hidden></p>
     </div>
     <div class="dlg-pe">

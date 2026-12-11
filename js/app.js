@@ -23,6 +23,7 @@ const unicos = lista => [...new Set(lista.filter(Boolean))].sort((a, b) => a.loc
 let eu = null;
 let minhas = [];
 const porId = () => new Map(minhas.map(q => [q.id, q]));
+let campus = [];
 let provaAtual = novaProva();
 let provasSalvas = [];
 
@@ -89,10 +90,12 @@ nuvem.aoMudarUsuario(tentar(async (u, erro) => {
 
 /* ---------- abas ---------- */
 function mostrarAba(nome) {
-  for (const b of document.querySelectorAll('.abas [data-aba]')) b.setAttribute('aria-selected', b.dataset.aba === nome);
+  // os bancos (vestibulares e público) dividem uma aba só
+  for (const b of document.querySelectorAll('.abas [data-aba]')) b.setAttribute('aria-selected', b.dataset.aba === (nome === 'campus' ? 'enem' : nome));
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== 'v-' + nome;
   if (nome === 'montar') atualizarPrevia(true);
   if (nome === 'provas') carregarProvas();
+  if (nome === 'campus') prepararCampus();
   if (nome === 'enem') prepararEnem();
   scrollTo({ top: 0 });
 }
@@ -114,7 +117,9 @@ function tira(q, botoes = [], extras = {}) {
     <div class="lado"><span class="bolinha cheia ${q.nivel || ''}" title="${NOME_NIVEL[q.nivel] || 'Sem nível'}">${q.nivel || '?'}</span></div>
     <div class="corpo">
       <div class="meta">${etiquetas}
-        ${q.criado ? `<span>salva em ${new Date(q.criado).toLocaleDateString('pt-BR')} às ${new Date(q.criado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(q.autor || '?')}</span>` : ''}
+        ${extras.autor ? `<span>por ${esc(q.autor || 'colega')}</span>` : ''}
+        ${q.compartilhada && !extras.autor ? '<span class="etiqueta campus">No banco público</span>' : ''}
+        ${q.criado && !extras.autor ? `<span>salva em ${new Date(q.criado).toLocaleDateString('pt-BR')} às ${new Date(q.criado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(q.autor || '?')}</span>` : ''}
         ${q.tipo === 'objetiva' && !q.correta ? '<span class="etiqueta alerta">Sem resposta marcada</span>' : ''}
         ${(q.avisos || []).map(a => `<span class="etiqueta alerta">${esc(a)}</span>`).join('')}
       </div>
@@ -177,7 +182,8 @@ function mostrarQuestoes() {
   alvo.replaceChildren(...vis.map(q => tira(q, [
     naProva.has(q.id) ? { texto: 'Tirar da prova', acao: () => tirarDaProva(q.id) } : { texto: 'Pôr na prova', classe: 'principal', acao: () => porNaProva([q]) },
     { texto: 'Editar', acao: () => editarQuestao(q) },
-    { texto: 'Duplicar', classe: 'leve', acao: async () => { await nuvem.salvarQuestao({ ...q, id: null, criado: null }); await recarregarQuestoes(); toast('Questão duplicada.'); } },
+    { texto: 'Duplicar', classe: 'leve', acao: async () => { await nuvem.salvarQuestao({ ...q, id: null, criado: null, compartilhada: false }); await recarregarQuestoes(); toast('Questão duplicada.'); } },
+    { texto: q.compartilhada ? 'Tirar do banco público' : 'Tornar pública', classe: 'leve', acao: async () => { await nuvem.salvarQuestao({ ...q, compartilhada: !q.compartilhada }); await recarregarQuestoes(); toast(q.compartilhada ? 'A questão saiu do banco público.' : 'Questão agora está no banco público.'); } },
   ], { naProva: naProva.has(q.id) })));
 }
 ['f-busca', 'f-disciplina', 'f-serie', 'f-conteudo', 'f-nivel'].forEach(id => $(id).addEventListener('input', mostrarQuestoes));
@@ -270,6 +276,7 @@ function abrirQuestao(q, modo = 'salvar') {
   $('q-disciplina').value = q?.disciplina ?? ult.disciplina ?? '';
   $('q-serie').value = q?.serie ?? ult.serie ?? '';
   $('q-conteudo').value = q?.conteudo ?? ult.conteudo ?? '';
+  $('q-compartilhada').checked = !!q?.compartilhada;
   $('q-aviso').hidden = true;
   dq.showModal();
   setTimeout(() => edEnunciado.foco(), 50);
@@ -286,7 +293,7 @@ function abrirQuestao(q, modo = 'salvar') {
         correta: qTipo === 'objetiva' ? qCorreta : vf ? afirm.map(a => a.resp || '?').join('') : '', linhas: disc ? Math.max(1, +$('q-linhas').value || 6) : 0,
         esperada: disc ? edEsperada.obterHtml() : '', espaco: disc ? qEspaco : '', nivel: qNivel,
         disciplina: $('q-disciplina').value.trim(), serie: $('q-serie').value.trim(), conteudo: $('q-conteudo').value.trim(),
-        avisos: [],
+        compartilhada: $('q-compartilhada').checked, avisos: [],
       };
       const falta = !textoPuro(r.enunciado) && !/<img/.test(r.enunciado) ? 'Escreva o enunciado.'
         : !r.disciplina ? 'Informe a disciplina.' : qTipo === 'objetiva' && !r.correta ? 'Toque na bolinha da alternativa certa.'
@@ -297,7 +304,7 @@ function abrirQuestao(q, modo = 'salvar') {
       ok(r);
     });
     $('q-apagar').onclick = tentar(async () => {
-      if (!await confirmar('Apagar esta questão? Ela sai das suas questões.', 'Apagar')) return;
+      if (!await confirmar('Apagar esta questão? Ela sai das suas questões e do banco público.', 'Apagar')) return;
       await nuvem.apagarQuestao(q.id);
       dq.close('apagada');
       toast('Questão apagada.');
@@ -313,7 +320,7 @@ async function editarQuestao(q) {
 
 /* ---------- importar (Word ou texto colado) ---------- */
 const di = $('dlg-importar');
-let impModo = 'word', importadas = [];
+let impModo = 'word', importadas = [], impPublicas = false;
 function abrirImportar(modo) {
   impModo = modo;
   marcarGrupo('#imp-modo [data-modo]', 'modo', modo);
@@ -351,12 +358,13 @@ const lerImportacao = tentar(async () => {
     avisos = [...avisos, ...r.avisos];
     const base = { disciplina: $('imp-disciplina').value.trim(), serie: $('imp-serie').value.trim(), conteudo: $('imp-conteudo').value.trim() };
     importadas = [];
+    impPublicas = false;
     for (const q of r.questoes) {
       q.enunciado = await comprimirImagensDoHtml(q.enunciado);
       q.alternativas = await Promise.all(q.alternativas.map(comprimirImagensDoHtml));
       if (q.afirmativas) q.afirmativas = await Promise.all(q.afirmativas.map(comprimirImagensDoHtml));
       if (q.esperada) q.esperada = await comprimirImagensDoHtml(q.esperada);
-      importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: q.esperada || '' });
+      importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: q.esperada || '', compartilhada: false });
     }
     mostrarConferencia(avisos);
   } finally { $('imp-ler').disabled = false; $('imp-ler').textContent = 'Ler questões'; arquivoEscolhido = null; }
@@ -391,7 +399,9 @@ function mostrarConferencia(avisos) {
   $('imp-salvar').textContent = `Salvar ${importadas.length} ${importadas.length === 1 ? 'questão' : 'questões'}`;
   $('di-titulo').textContent = importadas.length ? `Confira as ${importadas.length} questões` : 'Nenhuma questão encontrada';
   alvo.innerHTML = (avisos.length ? `<div class="avisos"><b>Atenção</b><ul>${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '')
-    + (importadas.length ? '<p class="ajuda">Confira o nível e a resposta de cada uma. Em <b>Editar</b> dá para corrigir o texto, as fórmulas e as imagens.</p>' : '');
+    + (importadas.length ? '<p class="ajuda">Confira o nível e a resposta de cada uma. Em <b>Editar</b> dá para corrigir o texto, as fórmulas e as imagens.</p>' : '')
+    + (importadas.length ? `<label style="display:flex;gap:.6rem;align-items:center;font-weight:600;margin:.6rem 0"><input type="checkbox" id="imp-publicas" style="width:22px;height:22px" ${impPublicas ? 'checked' : ''}>Tornar públicas estas questões (outros professores do IFTO podem ver e copiar)</label>` : '');
+  if (importadas.length) $('imp-publicas').onchange = e => { impPublicas = e.target.checked; };
   importadas.forEach((q, i) => {
     const t = tira(q, [
       { texto: 'Editar', acao: async () => { const r = await abrirQuestao(q, 'rascunho'); if (r) { importadas[i] = r; mostrarConferencia(avisos); } } },
@@ -423,6 +433,7 @@ $('imp-salvar').onclick = tentar(async () => {
     for (const q of importadas) {
       if (!q.disciplina) q.disciplina = $('imp-disciplina').value.trim() || 'Sem disciplina';
       delete q.avisos; delete q.numero;
+      if (impPublicas) q.compartilhada = true;
       await nuvem.salvarQuestao(q);
       b.textContent = `Salvando ${++n} de ${importadas.length}…`;
     }
@@ -432,6 +443,43 @@ $('imp-salvar').onclick = tentar(async () => {
     mostrarAba('questoes');
   } finally { b.disabled = false; }
 });
+
+/* ---------- banco público (questões que os professores tornaram públicas) ---------- */
+function prepararCampus() {
+  const sel = $('c-disciplina');
+  if (!sel.options.length) {
+    preencherSelect(sel, unicos([...DISCIPLINAS, ...minhas.map(q => q.disciplina)]), 'Escolha a disciplina');
+    const preferida = minhas[0]?.disciplina;
+    if (preferida) { sel.value = preferida; buscarCampus(); }
+    else $('lista-campus').innerHTML = '<div class="vazio"><h3>Escolha uma disciplina</h3><p>Aparecem as questões públicas dessa disciplina.</p></div>';
+  }
+}
+const buscarCampus = tentar(async () => {
+  const d = $('c-disciplina').value;
+  if (!d) return;
+  $('lista-campus').innerHTML = '<p class="carregando">Procurando…</p>';
+  campus = await nuvem.bancoCampus(d);
+  for (const q of campus) q._texto = textoPuro(q.enunciado + ' ' + (q.alternativas || []).join(' ') + ' ' + q.conteudo).toLowerCase();
+  mostrarCampus();
+});
+function mostrarCampus() {
+  const vis = filtrar(campus, { busca: $('c-busca').value, nivel: $('c-nivel').value });
+  const alvo = $('lista-campus');
+  if (!campus.length) { alvo.innerHTML = `<div class="vazio"><h3>Ainda não há questões de ${esc($('c-disciplina').value)} no banco</h3><p>Torne as suas públicas: em Minhas questões, toque em <b>Tornar pública</b>.</p></div>`; return; }
+  if (!vis.length) { alvo.innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>'; return; }
+  alvo.replaceChildren(...vis.map(q => {
+    const minha = q.dono === eu.uid;
+    const bts = minha ? [] : [
+      { texto: 'Pôr na prova', classe: 'principal', acao: async () => { const id = await nuvem.copiarQuestao(q); await recarregarQuestoes(); porNaProva([porId().get(id)]); } },
+      { texto: 'Copiar para minhas questões', acao: async () => { await nuvem.copiarQuestao(q); await recarregarQuestoes(); toast('Copiada para Minhas questões. Edite à vontade.'); } },
+    ];
+    if (eu.admin && !minha) bts.push({ texto: 'Retirar do banco público', classe: 'leve perigo', acao: async () => { if (!await confirmar('Retirar esta questão do banco público? Ela continua com o autor.', 'Retirar')) return; await nuvem.retirarDoBanco(q.id); campus = campus.filter(x => x.id !== q.id); mostrarCampus(); toast('Questão retirada do banco.'); } });
+    const t = tira({ ...q, autor: minha ? 'você' : q.autor }, bts, { autor: true });
+    return t;
+  }));
+}
+$('c-disciplina').addEventListener('change', buscarCampus);
+['c-busca', 'c-nivel'].forEach(id => $(id).addEventListener('input', mostrarCampus));
 
 /* ---------- banco de questões de vestibulares (arquivos estáticos do próprio site) ---------- */
 const FONTES = {
