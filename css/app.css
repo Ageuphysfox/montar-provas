@@ -154,6 +154,12 @@ details.mais > summary .resumo-opcoes { font-weight: 400; font-size: .88rem; }
 .itens .mover { display: flex; }
 .itens .mover button { border: 0; background: none; cursor: pointer; width: 32px; height: 36px; border-radius: 6px; color: var(--grafite); font-size: 1.05rem; }
 .itens .mover button:hover { background: var(--mesa-2); color: var(--tinta); }
+.calc { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .7rem; font-size: .84rem; color: var(--grafite); }
+.calc[hidden] { display: none; }
+#calc-nums { display: flex; flex-wrap: wrap; gap: .25rem; }
+#calc-nums button { min-width: 26px; height: 26px; border-radius: 13px; border: 1px solid var(--mesa-2); background: none; cursor: pointer; color: inherit; font: inherit; }
+#calc-nums button[aria-pressed=true] { background: var(--grafite); border-color: var(--grafite); color: #fff; }
+.calc select { width: auto; min-height: 26px; padding: .1em .4em; font-size: inherit; }
 .sorteio { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
 .sorteio label.campo > span { display: flex; align-items: center; gap: .4em; }
 .total { display: flex; justify-content: space-between; font-weight: 700; margin-top: .7rem; padding-top: .7rem; border-top: 1px dashed var(--linha); }

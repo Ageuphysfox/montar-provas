@@ -20,6 +20,8 @@ const usado = col => (col.lastElementChild ? caixa(col.lastElementChild).bottom 
 // (alternativa longa pode continuar na outra coluna, entre uma linha e outra)
 function blocosInteiros(conteudo, base) {
   const r = document.createRange(), lista = [];
+  // questão com espaço para cálculo fica inteira (pergunta, alternativas e quadro juntos), se couber numa coluna
+  if (conteudo.querySelector('.quadro.calculo') && caixa(conteudo).height <= 0.9 * UTIL) return [[0, caixa(conteudo).height]];
   const tw = document.createTreeWalker(conteudo, NodeFilter.SHOW_TEXT);
   for (let t; (t = tw.nextNode());) {
     if (!t.data.trim()) continue;
@@ -98,7 +100,8 @@ class Fluxo {
   avancar() {
     const col = this.col;
     const ult = col.lastElementChild;
-    const titulo = ult?.matches('h3.sub') && col.children.length > 1 ? ult : null;
+    // vale também quando o título é o primeiro da faixa dele, mas há conteúdo antes na mesma página
+    const titulo = ult?.matches('h3.sub') && (col.children.length > 1 || this.seg.previousElementSibling) ? ult : null;
     titulo?.remove();
     if (this.ci < this.ncol - 1) this.ci++;
     else if (this.teto != null) throw SEM_ESPACO;   // equilíbrio: não cabe nesta altura

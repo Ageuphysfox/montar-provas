@@ -672,7 +672,7 @@ document.querySelector('[data-cab=valor]').addEventListener('change', () => { re
 
 function itensResolvidos() {
   const m = porId();
-  return provaAtual.itens.map(i => ({ q: m.get(i.q), pts: i.pts, id: i.q })).filter(i => i.q);
+  return provaAtual.itens.map(i => ({ ...i, q: m.get(i.q), id: i.q })).filter(i => i.q);
 }
 function atualizarItens() {
   const lista = $('itens-prova');
@@ -697,14 +697,44 @@ function atualizarItens() {
       const a = arr.findIndex(i => i.q.id === id || i.q === id), b = a + d;
       if (b < 0 || b >= arr.length || (arr[b].q.tipo === 'objetiva') !== (arr[a].q.tipo === 'objetiva')) return;
       [arr[a], arr[b]] = [arr[b], arr[a]];
-      provaAtual.itens = arr.map(i => ({ q: i.q.id || i.q, pts: i.pts }));
+      provaAtual.itens = arr.map(i => ({ ...i, q: i.q.id || i.q }));
       atualizarItens(); mudouProva();
     };
     subir.onclick = () => mover(-1); descer.onclick = () => mover(1); tirar.onclick = () => tirarDaProva(id);
     lista.append(li);
   });
   mostrarTotal();
+  mostrarCalculo(ordem);
 }
+// espaço para cálculo: uma bolinha por objetiva, com o número dela na lista; o tamanho vale para todas as marcadas
+function mostrarCalculo(ordem) {
+  const objetivas = ordem.filter(i => !i.q.faltando && i.q.tipo === 'objetiva');
+  $('calc').hidden = !objetivas.length;
+  const marcada = provaAtual.itens.find(i => i.calc);
+  if (marcada) $('calc-tamanho').value = String(marcada.calc);
+  $('calc-tamanho').hidden = !marcada;
+  // os botões são reaproveitados: recriar no meio de um toque (ex.: ao sair do campo Valor) perderia o clique
+  const nums = $('calc-nums');
+  while (nums.children.length > objetivas.length) nums.lastChild.remove();
+  while (nums.children.length < objetivas.length) nums.append(Object.assign(document.createElement('button'), { type: 'button' }));
+  objetivas.forEach((it, k) => {
+    const b = nums.children[k];
+    b.dataset.q = it.q.id;
+    b.textContent = ordem.indexOf(it) + 1;
+    b.title = `Espaço para cálculo na questão ${b.textContent}`;
+    b.setAttribute('aria-pressed', !!provaAtual.itens.find(i => i.q === it.q.id).calc);
+  });
+}
+$('calc-nums').onclick = e => {
+  const item = provaAtual.itens.find(i => i.q === e.target.closest('button')?.dataset.q);
+  if (!item) return;
+  if (item.calc) delete item.calc; else item.calc = +$('calc-tamanho').value;
+  atualizarItens(); mudouProva();
+};
+$('calc-tamanho').onchange = () => {
+  for (const i of provaAtual.itens) if (i.calc) i.calc = +$('calc-tamanho').value;
+  mudouProva();
+};
 function mostrarTotal() {
   const el = $('total-pontos');
   const soma = provaAtual.itens.reduce((s, i) => s + (+i.pts || 0), 0);

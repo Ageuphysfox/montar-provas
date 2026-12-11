@@ -84,6 +84,8 @@ function cabecalho(c, titulo, gabarito, comCartao, versao) {
 
 function questaoHtml(item, n, gabarito) {
   const q = item.q;
+  // espaço para a resolução numa objetiva, pedido item a item na prova (altura em mm); o gabarito não precisa
+  const calculo = !gabarito && q.tipo === 'objetiva' && item.calc > 0 ? `<div class="quadro calculo" style="height:${+item.calc}mm"></div>` : '';
   const pts = item.pts ? ` <span class="pts">(${rotPts(item.pts)})</span>` : '';
   let h = `<section class="questao ${q.tipo}"><div class="enunciado"><span class="num">${n}.</span>${pts}${limpo(q.enunciado)}</div>`;
   if (ehVf(q)) {
@@ -94,7 +96,7 @@ function questaoHtml(item, n, gabarito) {
       return `<li><span class="letra">${n + i})</span><div><span class="parenteses">(${gabarito ? `<b>${r || '?'}</b>` : '&ensp;&ensp;'})</span> ${limpo(a)}</div></li>`;
     }).join('') + '</ol>';
   } else if (q.tipo === 'objetiva') {
-    if ((q.alternativas || []).every(semConteudo)) return h + '</section>'; // todas vazias = alternativas na imagem
+    if ((q.alternativas || []).every(semConteudo)) return h + calculo + '</section>'; // todas vazias = alternativas na imagem
     h += '<ol class="alts">' + LETRAS.slice(0, nAlternativas(q.alternativas)).map((L, i) => {
       const alt = q.alternativas?.[i];
       const certa = gabarito && q.correta === L;
@@ -107,7 +109,7 @@ function questaoHtml(item, n, gabarito) {
     h += q.espaco === 'quadro' ? `<div class="quadro" style="height:${n * 8}mm"></div>` // mesma altura das linhas (8 mm cada)
       : `<div class="pauta">${'<div></div>'.repeat(n)}</div>`;
   }
-  return h + '</section>';
+  return h + calculo + '</section>';
 }
 
 // prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }; tamanho: letra em pt no lugar da padrão

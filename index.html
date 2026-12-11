@@ -170,6 +170,13 @@
             <p class="ajuda" id="ajuda-itens">Toque em <b>Pôr na prova</b> nas suas questões ou sorteie abaixo.</p>
             <ul class="itens" id="itens-prova"></ul>
             <div class="total" id="total-pontos" hidden></div>
+            <div class="calc" id="calc" hidden>
+              <span>Espaço para cálculo:</span>
+              <span id="calc-nums"></span>
+              <select id="calc-tamanho" aria-label="Tamanho do espaço para cálculo" hidden>
+                <option value="30">3 cm</option><option value="50">5 cm</option><option value="80">8 cm</option>
+              </select>
+            </div>
             <div class="acoes" style="margin-top:.8rem">
               <button class="bt pequeno" id="bt-dividir">Dividir o valor igualmente</button>
               <button class="bt pequeno leve" data-ir="questoes">Escolher nas minhas questões</button>
