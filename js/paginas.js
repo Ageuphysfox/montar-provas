@@ -57,6 +57,28 @@ function trecho(el, desde) {
   return w;
 }
 
+// alternativas curtas vão lado a lado, em colunas alinhadas: o maior número que cabe sem quebrar nenhuma
+// (5 alternativas: numa linha, em 3 ou em 2 colunas). Mede já na coluna da página e confere depois de aplicar,
+// porque ao lado de uma figura sobra menos largura. Se nada couber, ficam uma embaixo da outra.
+function ladoALado(questao) {
+  const ol = questao.querySelector(':scope > ol.alts:not(.vf)');
+  if (!ol || ol.dataset.medida || ol.querySelector('img:not([data-pos=linha])')) return;
+  ol.dataset.medida = '1';
+  const itens = [...ol.children], n = itens.length;
+  ol.classList.add('medindo'); // cada alternativa na sua largura natural, sem quebrar
+  const natural = itens.map(li => caixa(li));
+  ol.classList.remove('medindo');
+  const maior = Math.max(...natural.map(r => r.width));
+  for (const k of [n, n === 5 ? 3 : 0, 2]) {
+    if (k < 2 || k > n) continue;
+    ol.classList.add('lado-a-lado');
+    ol.style.gridTemplateColumns = `repeat(${k}, minmax(0, 1fr))`;
+    if (itens.every((li, i) => caixa(li).width >= Math.min(maior, natural[i].width) - 0.5 && caixa(li).height <= natural[i].height + 2)) return;
+  }
+  ol.classList.remove('lado-a-lado');
+  ol.style.gridTemplateColumns = '';
+}
+
 class Fluxo {
   constructor(palco, classe, estilo) {
     this.palco = palco;
@@ -113,6 +135,7 @@ class Fluxo {
       const col = this.col;
       const no = desde ? trecho(el, desde) : el;
       col.append(no);
+      if (!desde) ladoALado(el);
       if (this.entradas.at(-1)?.el !== el) this.entradas.push({ el, desde });
       if (this.cabe(col)) return;
       const conteudo = desde ? no.firstChild : el;
@@ -196,7 +219,7 @@ function esticar(paginas) {
         // entre as questões e, dentro das questões inteiras, entre os parágrafos e as alternativas
         const filhos = [...col.children];
         const vaos = [...filhos.slice(1), ...filhos.filter(q => q.matches('.questao')).flatMap(q =>
-          [...q.querySelectorAll(':scope > .enunciado > :not(:first-child), :scope > .alts, :scope > .alts > li + li')])];
+          [...q.querySelectorAll(':scope > .enunciado > :not(:first-child), :scope > .alts, :scope > .alts:not(.lado-a-lado) > li + li')])];
         if (!vaos.length) continue;
         const extra = Math.min(sobra / vaos.length, MAX_ESTICA);
         for (const it of vaos) {

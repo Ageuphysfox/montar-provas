@@ -668,7 +668,8 @@ $('bt-dividir').onclick = () => {
   if (!+provaAtual.cabecalho.valor) { toast('Preencha o valor total no cabeçalho.'); document.querySelector('[data-cab=valor]').focus(); return; }
   redistribuirSeTudoIgual(true); atualizarItens(); mudouProva();
 };
-document.querySelector('[data-cab=valor]').addEventListener('change', () => { redistribuirSeTudoIgual(); atualizarItens(); mudouProva(); });
+// 'input', e não 'change': ao sair do campo, a lista seria redesenhada no meio do toque seguinte e o clique se perderia
+document.querySelector('[data-cab=valor]').addEventListener('input', () => { redistribuirSeTudoIgual(); atualizarItens(); mudouProva(); });
 
 function itensResolvidos() {
   const m = porId();
@@ -706,33 +707,33 @@ function atualizarItens() {
   mostrarTotal();
   mostrarCalculo(ordem);
 }
-// espaço para cálculo: uma bolinha por objetiva, com o número dela na lista; o tamanho vale para todas as marcadas
+// espaço para cálculo: uma escolha por objetiva, com o número dela na lista; cada uma com o seu tamanho
+const TAMANHOS_CALC = [[0, '—'], [30, '3 cm'], [50, '5 cm'], [80, '8 cm']]; // altura em mm
 function mostrarCalculo(ordem) {
   const objetivas = ordem.filter(i => !i.q.faltando && i.q.tipo === 'objetiva');
   $('calc').hidden = !objetivas.length;
-  const marcada = provaAtual.itens.find(i => i.calc);
-  if (marcada) $('calc-tamanho').value = String(marcada.calc);
-  $('calc-tamanho').hidden = !marcada;
-  // os botões são reaproveitados: recriar no meio de um toque (ex.: ao sair do campo Valor) perderia o clique
+  // os campos são reaproveitados: recriar no meio de um toque (ex.: ao sair do campo Valor) fecharia a lista de opções
   const nums = $('calc-nums');
   while (nums.children.length > objetivas.length) nums.lastChild.remove();
-  while (nums.children.length < objetivas.length) nums.append(Object.assign(document.createElement('button'), { type: 'button' }));
+  while (nums.children.length < objetivas.length) {
+    const l = document.createElement('label');
+    l.innerHTML = `<b></b><select>${TAMANHOS_CALC.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    nums.append(l);
+  }
   objetivas.forEach((it, k) => {
-    const b = nums.children[k];
-    b.dataset.q = it.q.id;
-    b.textContent = ordem.indexOf(it) + 1;
-    b.title = `Espaço para cálculo na questão ${b.textContent}`;
-    b.setAttribute('aria-pressed', !!provaAtual.itens.find(i => i.q === it.q.id).calc);
+    const [numero, sel] = nums.children[k].children;
+    numero.textContent = ordem.indexOf(it) + 1;
+    sel.dataset.q = it.q.id;
+    sel.setAttribute('aria-label', `Espaço para cálculo na questão ${numero.textContent}`);
+    sel.value = String(provaAtual.itens.find(i => i.q === it.q.id).calc || 0);
+    nums.children[k].classList.toggle('com', sel.value !== '0');
   });
 }
-$('calc-nums').onclick = e => {
-  const item = provaAtual.itens.find(i => i.q === e.target.closest('button')?.dataset.q);
+$('calc-nums').onchange = e => {
+  const item = provaAtual.itens.find(i => i.q === e.target.dataset.q);
   if (!item) return;
-  if (item.calc) delete item.calc; else item.calc = +$('calc-tamanho').value;
-  atualizarItens(); mudouProva();
-};
-$('calc-tamanho').onchange = () => {
-  for (const i of provaAtual.itens) if (i.calc) i.calc = +$('calc-tamanho').value;
+  if (+e.target.value) item.calc = +e.target.value; else delete item.calc;
+  e.target.parentElement.classList.toggle('com', !!item.calc);
   mudouProva();
 };
 function mostrarTotal() {

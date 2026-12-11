@@ -56,6 +56,8 @@
 .alts { list-style: none; margin: 1.4mm 0 0; padding: 0; }
 .alts li { display: grid; grid-template-columns: 1.9em 1fr; align-items: baseline; margin: .55mm 0; }
 .alts li > div > p { margin: 0; }
+.alts.lado-a-lado { display: grid; column-gap: 4mm; }                      /* curtas: ver ladoALado em paginas.js */
+.alts.medindo li { grid-template-columns: 1.9em max-content; width: max-content; white-space: nowrap; }
 .alts li > div { min-width: 0; }
 .alts li:has(img:not([data-pos=linha])) { align-items: start; } /* alternativa com figura: letra no alto, ao lado da figura */
 .alts li img:not([data-pos=linha]) { margin: .15em 0; max-height: 45mm; width: auto; object-fit: contain; }
