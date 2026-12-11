@@ -517,7 +517,7 @@ const FONTES = {
 };
 const enem = { indice: null, vest: '', disc: '', lista: [], mostrando: 20, cache: {} };
 async function baixarJson(url, aviso) {
-  const r = await fetch(url);
+  const r = await fetch(url, { cache: 'no-cache' }); // confere se há versão nova (o GitHub deixa 10 min no navegador)
   if (!r.ok) throw new Error('Não consegui carregar o banco de questões. Tente de novo.');
   const total = +r.headers.get('content-length') || 0, leitor = r.body.getReader(), partes = [];
   let n = 0;
