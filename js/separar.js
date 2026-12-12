@@ -28,6 +28,27 @@ function nivelDoTitulo(texto) {
 
 const textoDoBloco = b => b.runs.map(r => (r.t === 'texto' ? r.s : r.t === 'formula' ? ' ' : '')).join('');
 
+// nome do conteúdo escrito no documento: "Conteúdo: X" (sempre vale) ou uma linha curta de título
+const RE_CONTEUDO = /^\s*(?:CONTE[UÚ]DO|ASSUNTO|TEMA)\s*[:\-–]\s*(.+?)\s*\.?\s*$/i;
+// palavras de cabeçalho e de instrução: linha com alguma delas não é nome de conteúdo (na dúvida, vale o campo preenchido)
+const NAO_E_TITULO = /\b(LISTA|EXERCICIOS?|QUESTAO|QUESTOES|AVALIACAO|PROVA|ATIVIDADE|SIMULADO|RECUPERACAO|INSTITUTO|IFTO|ESCOLA|COLEGIO|CAMPUS|PROF|PROFA|PROFESSOR|PROFESSORA|DOCENTE|DISCENTE|ALUNO|ALUNA|ESTUDANTE|NOME|TURMA|DATA|SERIE|DISCIPLINA|CURSO|BIMESTRE|TRIMESTRE|SEMESTRE|ANO|INSTRUCOES|VALOR|NOTA|GABARITO|RESPOSTA|OBS|BOA|ATENCAO|MARQUE|RESPONDA|ASSINALE|LEIA|RESOLVA|ESCOLHA|CALCULE|CONSIDERE|OBSERVE|FIGURA)\b/;
+const SO_DISCIPLINA = /^(FISICA|MATEMATICA|QUIMICA|BIOLOGIA|LINGUA PORTUGUESA|PORTUGUES|LITERATURA|INGLES|ESPANHOL|HISTORIA|GEOGRAFIA|FILOSOFIA|SOCIOLOGIA|ARTE|EDUCACAO FISICA|INFORMATICA)( I| II| III| IV)?$/;
+// rótulo de campo de cabeçalho: a linha de baixo é o valor dele (nome do professor, por exemplo), não um título
+const RE_ROTULO = /^(PROFESSOR|PROFESSORA|DOCENTE|DISCENTE|ALUNO|ALUNA|ESTUDANTE|NOME|CURSO|TURMA|DISCIPLINA)$/;
+const MINUSCULAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o']);
+// "LEIS DE NEWTON" → "Leis de Newton" (senão o filtro de conteúdos teria as duas grafias)
+const semCaixaAlta = s => s !== s.toUpperCase() ? s : s.toLowerCase().split(' ')
+  .map((w, i) => (i && MINUSCULAS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+
+function tituloDeConteudo(bloco, texto) {
+  if (bloco.lista || !bloco.runs.every(r => r.t === 'texto')) return '';
+  const s = texto.trim().replace(/\s+/g, ' ');
+  if (s.length < 3 || s.length > 60 || s.split(' ').length > 8 || /[?!.;:,_=]/.test(s)) return '';
+  if (RE_QUESTAO_PALAVRA.test(s) || RE_QUESTAO.test(s) || RE_ALT.test(s) || RE_AFIRM.test(s) || !/\p{L}{3}/u.test(s)) return '';
+  const n = normal(s);
+  return nivelDoTitulo(s) || NAO_E_TITULO.test(n) || SO_DISCIPLINA.test(n) ? '' : semCaixaAlta(s);
+}
+
 // remove `n` caracteres do começo do texto dos runs
 function cortarInicio(runs, n) {
   const out = [];
@@ -111,6 +132,9 @@ export function separar(entrada) {
   let atual = null;
   let noGabarito = false;
   const gabarito = {};
+  let conteudo = '', escrito = false; // escrito: veio de "Conteúdo: X"
+  const soltos = []; // linhas com cara de título antes da primeira questão
+  let anterior = '';  // linha de texto anterior
 
   const fechar = () => {
     if (!atual) return;
@@ -152,11 +176,13 @@ export function separar(entrada) {
     atual = null;
   };
 
-  for (const bloco of blocos) {
+  for (const [i, bloco] of blocos.entries()) {
     const texto = textoDoBloco(bloco);
     const falta = bloco.runs.some(r => r.falta);
     const temConteudo = texto.trim() || bloco.runs.some(r => r.t !== 'texto');
     if (!temConteudo) continue;
+    const acima = anterior;
+    anterior = texto.trim();
 
     if (noGabarito) {
       for (const m of texto.matchAll(RE_PAR_GABARITO)) gabarito[+m[1]] = m[2].toUpperCase();
@@ -168,6 +194,21 @@ export function separar(entrada) {
       for (const m of texto.replace(RE_TITULO_GABARITO, '').matchAll(RE_PAR_GABARITO)) gabarito[+m[1]] = m[2].toUpperCase();
       continue;
     }
+    const rotulo = RE_CONTEUDO.exec(texto);
+    if (rotulo) { fechar(); conteudo = semCaixaAlta(rotulo[1]); escrito = true; continue; }
+    const titulo = tituloDeConteudo(bloco, texto);
+    if (titulo) {
+      // vale como título se vier logo antes de "FÁCIL/MÉDIO/DIFÍCIL" ou antes da primeira questão
+      const prox = blocos.slice(i + 1).find(b => textoDoBloco(b).trim() || b.runs.some(r => r.t !== 'texto'));
+      if (prox && nivelDoTitulo(textoDoBloco(prox))) { fechar(); conteudo = titulo; continue; }
+      // sem "FÁCIL..." abaixo: só vale se for o único título do começo do arquivo e vier colado na primeira questão
+      if (!atual && !questoes.length) {
+        const colado = prox && (prox.lista?.tipo === 'numero' || RE_QUESTAO_PALAVRA.test(textoDoBloco(prox)) || RE_QUESTAO.test(textoDoBloco(prox)));
+        soltos.push(titulo);
+        if (colado && soltos.length === 1 && !escrito && !acima.endsWith(':') && !RE_ROTULO.test(normal(acima))) conteudo = titulo;
+        continue;
+      }
+    }
     const n = nivelDoTitulo(texto);
     if (n && bloco.runs.every(r => r.t === 'texto')) { fechar(); nivel = n; continue; }
 
@@ -178,7 +219,7 @@ export function separar(entrada) {
       const runs = mq && !(lista && lista.tipo === 'numero') ? cortarInicio(bloco.runs, mq[0].length) : bloco.runs;
       atual = {
         numero: mq && !(lista && lista.tipo === 'numero') ? +mq[1] : questoes.length + 1,
-        nivel, correta: '', alternativas: [], marcadas: [], afirmativas: [], marcasVf: [], partes: [], avisos: [],
+        nivel, ...(conteudo ? { conteudo } : {}), correta: '', alternativas: [], marcadas: [], afirmativas: [], marcasVf: [], partes: [], avisos: [],
       };
       const h = runsParaHtml(runs);
       if (h) atual.partes.push(h);
