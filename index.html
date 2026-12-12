@@ -22,6 +22,14 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="7.5" fill="#1f7a4a"/></symbol>
+  <!-- folha de prova em branco, com bolinhas do cartão: estados vazios -->
+  <symbol id="ilustra-folha" viewBox="0 0 96 112">
+    <rect x="16" y="10" width="68" height="94" rx="3" fill="#dde5e1" transform="rotate(-7 50 57)"/>
+    <path d="M13 5h49l16 16v83a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#fff" stroke="#1b2a33" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M62 5v13a3 3 0 0 0 3 3h13" fill="none" stroke="#1b2a33" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M20 33h32M20 42h46M20 51h26" stroke="#b9c7c0" stroke-width="3" stroke-linecap="round"/>
+    <g stroke="#1b2a33" stroke-width="2" fill="#fff"><circle cx="23" cy="72" r="5"/><circle cx="37" cy="72" r="5"/><circle cx="51" cy="72" r="5" fill="#1f7a4a"/><circle cx="65" cy="72" r="5"/><circle cx="23" cy="88" r="5"/><circle cx="37" cy="88" r="5" fill="#1f7a4a"/><circle cx="51" cy="88" r="5"/><circle cx="65" cy="88" r="5"/></g>
+  </symbol>
 </svg>
 
 <!-- ============ entrada ============ -->
@@ -59,14 +67,22 @@
 <div id="app" hidden>
   <header class="topo">
     <div class="topo-in">
-      <div class="marca"><svg class="logo"><use href="#logo"/></svg><span>Montar Provas</span></div>
+      <div class="marca"><svg class="logo"><use href="#logo"/></svg><span class="marca-nome">Montar Provas<small class="versao" id="versao-site"></small></span></div>
       <nav class="abas" role="tablist" aria-label="Seções">
-        <button role="tab" data-aba="questoes" aria-selected="true">Minhas questões</button>
-        <button role="tab" data-aba="enem" aria-selected="false">Banco de questões</button>
-        <button role="tab" data-aba="montar" aria-selected="false">Montar prova<span class="conta" id="conta-prova" hidden></span></button>
-        <button role="tab" data-aba="provas" aria-selected="false">Minhas provas</button>
+        <button role="tab" data-aba="questoes" aria-selected="true"><span class="longo">Minhas questões</span><span class="curto">Questões</span></button>
+        <button role="tab" data-aba="enem" aria-selected="false"><span class="longo">Banco de questões</span><span class="curto">Banco</span></button>
+        <button role="tab" data-aba="montar" aria-selected="false"><span class="longo">Montar prova</span><span class="curto">Montar</span><span class="conta" id="conta-prova" hidden></span></button>
+        <button role="tab" data-aba="provas" aria-selected="false"><span class="longo">Minhas provas</span><span class="curto">Provas</span></button>
       </nav>
-      <div class="usuario"><img id="foto" alt="" hidden><span class="quem"><span id="nome-usuario"></span><small id="email-usuario"></small></span><button class="bt leve pequeno" id="bt-sair">Sair</button><span class="versao" id="versao-site"></span></div>
+      <div class="usuario" id="usuario">
+        <!-- no celular, o avatar abre o menu com o nome, o e-mail e Sair -->
+        <button type="button" class="avatar" id="bt-conta" aria-expanded="false" aria-controls="menu-conta" aria-label="Sua conta"><img alt="" hidden><span></span></button>
+        <div class="menu-conta" id="menu-conta">
+          <span class="avatar" aria-hidden="true"><img alt="" hidden><span></span></span>
+          <span class="quem"><span id="nome-usuario"></span><small id="email-usuario"></small></span>
+          <button class="bt leve pequeno" id="bt-sair">Sair</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -195,13 +211,13 @@
 
           <section class="passo">
             <h3><span class="bolinha cheia">3</span>Imprimir</h3>
-            <div class="acoes">
+            <div class="imprimir">
               <button class="bt principal" id="bt-imprimir">Baixar PDF da prova</button>
               <button class="bt" id="bt-gabarito">Baixar gabarito</button>
               <button class="bt" id="bt-corretor" title="Manda o gabarito das objetivas ao Corretor de Provas deste navegador">Mandar para o Corretor</button>
             </div>
             <details class="mais" style="margin-top:1rem">
-            <summary>Opções: versões, cartão-resposta, letra <span class="resumo-opcoes" id="resumo-opcoes"></span></summary>
+            <summary><span>Opções: versões, cartão-resposta, letra</span><span class="resumo-opcoes" id="resumo-opcoes"></span></summary>
             <fieldset style="margin-top:.8rem">
               <legend>Versões da prova</legend>
               <div class="segmentado" id="versoes-n">
@@ -241,7 +257,7 @@
             <fieldset style="margin-top:1rem">
               <legend>Corretor de Provas</legend>
               <p class="ajuda" style="margin:0 0 .5rem">"Mandar para o Corretor" põe o gabarito no <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. Para o celular, mande o <b>link</b> pelo WhatsApp e abra: o Corretor importa o gabarito sozinho. Também dá para baixar o arquivo e, no app Android, abri-lo com o Corretor (ou usar <b>Restaurar cópia</b>).</p>
-              <button class="bt leve pequeno" id="bt-link-corretor">Link para o celular</button> <button class="bt leve pequeno" id="bt-arquivo-corretor">Arquivo para o app Android</button>
+              <div class="acoes"><button class="bt pequeno" id="bt-link-corretor">Link para o celular</button><button class="bt pequeno" id="bt-arquivo-corretor">Arquivo para o app Android</button></div>
             </fieldset>
             </details>
           </section>
@@ -312,7 +328,7 @@
           <button type="button" data-nivel="D" aria-pressed="false"><span class="bolinha D">D</span>Difícil</button>
         </div>
       </fieldset>
-      <label style="display:flex;gap:.6rem;align-items:center;font-weight:600"><input type="checkbox" id="q-compartilhada" style="width:22px;height:22px">Tornar pública (outros professores do IFTO podem ver e copiar)</label>
+      <label class="publicar"><input type="checkbox" id="q-compartilhada"><span>Tornar pública<small>Fica no banco público: outros professores do IFTO podem ver e copiar.</small></span></label>
       <p class="ajuda" id="q-aviso" hidden></p>
     </div>
     <div class="dlg-pe">
@@ -327,31 +343,64 @@
 <!-- ============ janela: importar ============ -->
 <dialog id="dlg-importar" aria-labelledby="di-titulo">
   <div class="dlg-cab"><h2 id="di-titulo">Importar questões</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
-  <div class="dlg-corpo" id="imp-passo1">
+  <div class="dlg-corpo importar" id="imp-passo1">
     <div class="segmentado" id="imp-modo">
       <button type="button" data-modo="word" aria-pressed="true">Arquivo do Word (.docx)</button>
       <button type="button" data-modo="colar" aria-pressed="false">Colar texto</button>
     </div>
+    <!-- antes do arquivo: escolher o arquivo já começa a leitura -->
+    <div class="grade-campos imp-campos">
+      <label class="campo"><span>Disciplina de todas</span><input type="text" id="imp-disciplina" list="dl-disciplinas"></label>
+      <label class="campo"><span>Série</span><input type="text" id="imp-serie" list="dl-series"></label>
+      <label class="campo"><span>Conteúdo (se o arquivo não disser)</span><input type="text" id="imp-conteudo" list="dl-conteudos"></label>
+    </div>
     <div id="imp-word">
-      <label class="zona" id="zona"><strong>Escolha ou arraste o arquivo do Word</strong><span>Fórmulas do Word e imagens são mantidas.</span><input type="file" id="imp-arquivo" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
+      <label class="zona" id="zona">
+        <svg class="zona-ico" viewBox="0 0 48 60" aria-hidden="true">
+          <path d="M7 3h25l12 12v40a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M32 3v10a2 2 0 0 0 2 2h10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M12 23h20M12 30h24M12 37h14" stroke="#a9b9b1" stroke-width="2.5" stroke-linecap="round"/>
+          <g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="48" r="3.6"/><circle cx="24.5" cy="48" r="3.6"/><circle cx="35" cy="48" r="3.6"/></g>
+          <circle class="pinta" cx="24.5" cy="48" r="3.6" fill="#1f7a4a"/>
+        </svg>
+        <span class="zona-txt"><strong id="zona-titulo">Escolha o arquivo do Word</strong><span>ou arraste para cá. Fórmulas e imagens vêm junto.</span></span>
+        <span class="bt principal zona-bt" aria-hidden="true">Escolher arquivo</span>
+        <input type="file" id="imp-arquivo" class="vis-oculto" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </label>
+      <p class="ajuda zona-nota">Arquivo .doc (Word antigo)? Abra no Word, vá em <b>Salvar como</b> e escolha <b>Documento do Word (.docx)</b>.</p>
     </div>
     <div id="imp-colar" hidden>
-      <textarea id="imp-texto" placeholder="Cole aqui as questões. Exemplo:&#10;&#10;FÁCIL&#10;1) Quanto vale a aceleração da gravidade?&#10;a) 8 m/s²  b) 9,8 m/s²  c) 12 m/s²  d) 15 m/s²  e) 20 m/s²&#10;Resposta: B"></textarea>
+      <textarea id="imp-texto" placeholder="Cole aqui as questões. Exemplo:&#10;&#10;Queda livre&#10;FÁCIL&#10;1) Quanto vale a aceleração da gravidade?&#10;a) 8 m/s²  b) 9,8 m/s²  c) 12 m/s²  d) 15 m/s²  e) 20 m/s²&#10;Resposta: B"></textarea>
     </div>
-    <details>
-      <summary style="cursor:pointer;font-weight:600">Como organizar a lista para o site entender</summary>
-      <ul class="ajuda">
-        <li>Numere as questões: <b>1)</b>, <b>2.</b>, <b>Questão 3</b> ou a lista numerada do Word.</li>
-        <li>Alternativas com <b>a)</b> a <b>e)</b>, uma por linha ou na mesma linha.</li>
-        <li>Títulos <b>FÁCIL</b>, <b>MÉDIO</b> e <b>DIFÍCIL</b> marcam o nível das questões abaixo deles.</li>
-        <li>Resposta: escreva <b>Resposta: C</b> na questão ou um <b>Gabarito</b> no final (1-C, 2-A...).</li>
-        <li>Verdadeiro ou falso: cada afirmativa numa linha começando com <b>( )</b> e, no fim, <b>Resposta: V F F V</b>.</li>
-        <li>Questão sem alternativas vira discursiva; <b>Resposta esperada:</b> vai para o gabarito.</li>
-      </ul>
+    <div class="dobras">
+    <details class="dobra" id="imp-como">
+      <summary>Como escrever a lista para o site entender</summary>
+      <div class="como">
+        <figure class="folha-exemplo" aria-label="Exemplo de lista de questões, com o que o site entende em cada linha">
+          <div class="ex"><p>Leis de Newton</p><span class="ex-n">conteúdo</span></div>
+          <div class="ex"><p><mark>FÁCIL</mark></p><span class="ex-n">nível</span></div>
+          <div class="ex"><p><mark>1)</mark> A unidade de força no Sistema Internacional é o:</p><span class="ex-n">questão</span></div>
+          <div class="ex"><p><mark>a)</mark> joule &ensp;<mark>b)</mark> newton &ensp;<mark>c)</mark> watt &ensp;<mark>d)</mark> pascal &ensp;<mark>e)</mark> metro</p><span class="ex-n">alternativas</span></div>
+          <div class="ex"><p><mark>Resposta:</mark> B</p><span class="ex-n">resposta</span></div>
+          <div class="ex"><p><mark>2)</mark> Sobre a inércia, marque V ou F.<br><mark>( )</mark> Um corpo parado tende a continuar parado.<br><mark>( )</mark> Só os corpos em movimento têm inércia.<br><mark>Resposta:</mark> V F</p><span class="ex-n">V ou F</span></div>
+          <div class="ex"><p><mark>DIFÍCIL</mark></p><span class="ex-n">nível</span></div>
+          <div class="ex"><p><mark>3)</mark> Explique por que o passageiro vai para a frente quando o ônibus freia.<br><mark>Resposta esperada:</mark> por inércia, o corpo continua em movimento.</p><span class="ex-n">discursiva</span></div>
+        </figure>
+        <ul class="regras">
+          <li><b>Conteúdo</b>Um título logo acima de FÁCIL, MÉDIO ou DIFÍCIL (ou da questão 1), ou a linha <code>Conteúdo: Leis de Newton</code> em qualquer ponto; também vale <code>Assunto:</code> ou <code>Tema:</code>. Vale para as questões de baixo. Se o arquivo não disser, fica o conteúdo escrito acima.</li>
+          <li><b>Nível</b>FÁCIL, MÉDIO ou DIFÍCIL numa linha sozinha vale para as questões de baixo.</li>
+          <li><b>Questão</b>Numere com <code>1)</code>, <code>2.</code> ou <code>Questão 3</code>. A lista numerada do Word também serve.</li>
+          <li><b>Alternativas</b>De <code>a)</code> a <code>e)</code>, uma por linha ou todas na mesma linha.</li>
+          <li><b>Resposta</b><code>Resposta: B</code> na questão, um <code>Gabarito</code> no fim (1-B, 2-A...) ou, no Word, a alternativa certa <span class="caneta">em vermelho</span> ou com <mark class="marca-texto">marca-texto</mark>.</li>
+          <li><b>V ou F</b>Cada afirmativa começa com <code>( )</code>. A resposta vai em <code>Resposta: V F</code> ou dentro dos parênteses: <code>(V)</code>, <code>(F)</code>.</li>
+          <li><b>Discursiva</b>Questão sem alternativas. O que vier depois de <code>Resposta esperada:</code> sai no gabarito.</li>
+        </ul>
+        <p class="ajuda"><a href="modelos/Modelo_questoes.docx" download>Baixe o modelo do Word</a>, já escrito desse jeito.</p>
+      </div>
     </details>
-    <details id="imp-ia">
-      <summary style="cursor:pointer;font-weight:600">Criar questões com IA (ChatGPT, Gemini, Claude) no modelo ENEM e vestibulares</summary>
-      <p class="ajuda">Preencha Disciplina, Série e Conteúdo (logo abaixo), escolha o modelo e as quantidades e clique em <b>Copiar pedido</b>. Cole na IA: ela devolve um arquivo do Word com as questões. Baixe, confira e importe o arquivo aqui em <b>Arquivo do Word</b>. (Se a IA só escrever texto, cole a resposta em <b>Colar texto</b>.)</p>
+    <details class="dobra" id="imp-ia">
+      <summary>Criar questões com IA (ChatGPT, Gemini, Claude) no modelo ENEM e vestibulares</summary>
+      <p class="ajuda">Preencha Disciplina, Série e Conteúdo (acima), escolha o modelo e as quantidades e clique em <b>Copiar pedido</b>. Cole na IA: ela devolve um arquivo do Word com as questões. Baixe, confira e importe o arquivo aqui em <b>Arquivo do Word</b>. (Se a IA só escrever texto, cole a resposta em <b>Colar texto</b>.)</p>
       <div class="grade-campos ia-campos">
         <label class="campo"><span>Modelo</span><select id="ia-estilo"><option value="misto">ENEM e vestibulares</option><option value="enem">ENEM</option><option value="vestibular">Vestibulares</option></select></label>
         <label class="campo"><span>Nível</span><select id="ia-nivel"><option value="misto">Fáceis, médias e difíceis</option><option value="F">Só fáceis</option><option value="M">Só médias</option><option value="D">Só difíceis</option></select></label>
@@ -359,16 +408,12 @@
         <label class="campo"><span>Verdadeiro ou falso</span><input type="number" id="ia-vf" min="0" max="30" value="2"></label>
         <label class="campo"><span>Discursivas</span><input type="number" id="ia-di" min="0" max="30" value="2"></label>
       </div>
-      <div class="acoes" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0">
+      <div class="acoes ia-acoes">
         <button type="button" class="bt principal" id="ia-copiar">Copiar pedido</button>
         <a class="bt" href="modelos/Pedido_para_IA.docx" download>Pedido em Word</a>
         <a class="bt" href="modelos/Modelo_questoes.docx" download>Modelo do Word</a>
       </div>
     </details>
-    <div class="grade-campos">
-      <label class="campo"><span>Disciplina de todas</span><input type="text" id="imp-disciplina" list="dl-disciplinas"></label>
-      <label class="campo"><span>Série</span><input type="text" id="imp-serie" list="dl-series"></label>
-      <label class="campo"><span>Conteúdo (se o arquivo não disser)</span><input type="text" id="imp-conteudo" list="dl-conteudos"></label>
     </div>
   </div>
   <div class="dlg-corpo conferir" id="imp-passo2" hidden></div>

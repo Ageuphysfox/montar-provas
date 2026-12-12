@@ -64,6 +64,7 @@
 .alts .letra { font-weight: 700; }
 .alts.vf li { grid-template-columns: 2.3em 1fr; }
 .alts.vf .parenteses { white-space: nowrap; }
+.alts.vf .parenteses + p:not(:has(img:not([data-pos=linha]))) { display: inline; } /* "( )" e a afirmativa na mesma linha */
 .alts li.certa { font-weight: 700; }
 .alts li.certa .letra { font-size: 1.15em; }
 

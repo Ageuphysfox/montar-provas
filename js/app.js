@@ -82,11 +82,31 @@ nuvem.aoMudarUsuario(tentar(async (u, erro) => {
   if (!u) return;
   $('nome-usuario').textContent = u.nome;
   $('email-usuario').textContent = u.email;
-  if (u.foto) { $('foto').src = u.foto; $('foto').hidden = false; }
+  mostrarAvatar(u);
   await carregarPerfil();
   await recarregarQuestoes();
   restaurarRascunho();
 }));
+
+// a inicial do nome numa bolinha marcada; com foto na conta Google, a foto
+function mostrarAvatar(u) {
+  for (const a of document.querySelectorAll('.avatar')) {
+    const img = a.querySelector('img'), letra = a.querySelector('span');
+    letra.textContent = (u.nome || u.email || '?').trim().charAt(0).toUpperCase();
+    if (!u.foto) continue;
+    img.onerror = () => { img.hidden = true; letra.hidden = false; };
+    img.src = u.foto; img.hidden = false; letra.hidden = true;
+  }
+  $('bt-conta').setAttribute('aria-label', `Sua conta: ${u.email}`);
+}
+// no celular, o avatar abre o menu da conta (nome, e-mail e Sair)
+function menuConta(abrir) {
+  $('usuario').classList.toggle('aberto', abrir);
+  $('bt-conta').setAttribute('aria-expanded', abrir);
+}
+$('bt-conta').onclick = () => menuConta(!$('usuario').classList.contains('aberto'));
+document.addEventListener('click', e => { if (!e.target.closest('#usuario')) menuConta(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') menuConta(false); });
 
 /* ---------- abas ---------- */
 function mostrarAba(nome) {
@@ -103,6 +123,12 @@ document.querySelector('.abas').onclick = e => { const b = e.target.closest('[da
 document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) mostrarAba(b.dataset.ir); });
 
 /* ---------- cartão (tira) de questão ---------- */
+// nível na bolinha cheia (F, M, D); sem nível, uma bolinha tracejada vazia
+const bolinhaNivel = nivel => nivel
+  ? `<span class="bolinha cheia ${esc(nivel)}" title="${NOME_NIVEL[nivel] || esc(nivel)}">${esc(nivel)}</span>`
+  : '<span class="bolinha sem-nivel" title="Sem nível"></span>';
+// folha em branco com bolinhas, nos estados vazios
+const ILUSTRA = '<svg class="ilustra" aria-hidden="true"><use href="#ilustra-folha"/></svg>';
 function tira(q, botoes = [], extras = {}) {
   const el = document.createElement('article');
   el.className = 'tira' + (extras.naProva ? ' na-prova' : '');
@@ -114,12 +140,12 @@ function tira(q, botoes = [], extras = {}) {
     ? `<ol class="alts-q${(q.alternativas || []).every(x => textoPuro(x).length <= 28 && !/<img|class="f"/.test(x)) ? ' curtas' : ''}">${LETRAS.slice(0, nAlternativas(q.alternativas)).map((L, i) => `<li class="${q.correta === L ? 'certa' : ''}"><span class="bolinha">${L}</span><div>${sanitizar(q.alternativas?.[i] || '<i>(vazia)</i>')}</div></li>`).join('')}</ol>`
     : `<p class="ajuda" style="margin-top:.4rem">Discursiva, ${q.espaco === 'quadro' ? `quadro em branco da altura de ${q.linhas || 6} linhas` : `${q.linhas || 6} linhas para resposta`}.</p>`;
   el.innerHTML = `
-    <div class="lado"><span class="bolinha cheia ${q.nivel || ''}" title="${NOME_NIVEL[q.nivel] || 'Sem nível'}">${q.nivel || '?'}</span></div>
+    <div class="lado">${bolinhaNivel(q.nivel)}</div>
     <div class="corpo">
-      <div class="meta">${etiquetas}
+      <div class="meta">${extras.naProva ? '<span class="etiqueta selo">Na prova</span>' : ''}${etiquetas}
         ${extras.autor ? `<span>por ${esc(q.autor || 'colega')}</span>` : ''}
         ${q.compartilhada && !extras.autor ? '<span class="etiqueta campus">No banco público</span>' : ''}
-        ${q.criado && !extras.autor ? `<span>salva em ${new Date(q.criado).toLocaleDateString('pt-BR')} às ${new Date(q.criado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(q.autor || '?')}</span>` : ''}
+        ${q.criado && !extras.autor ? `<span class="quando">salva em ${new Date(q.criado).toLocaleDateString('pt-BR')} às ${new Date(q.criado).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} por ${esc(q.autor || '?')}</span>` : ''}
         ${q.tipo === 'objetiva' && !q.correta ? '<span class="etiqueta alerta">Sem resposta marcada</span>' : ''}
         ${(q.avisos || []).map(a => `<span class="etiqueta alerta">${esc(a)}</span>`).join('')}
       </div>
@@ -174,8 +200,8 @@ function mostrarQuestoes() {
   const n = minhas.length;
   $('resumo-questoes').textContent = n ? `${n} ${n === 1 ? 'questão guardada' : 'questões guardadas'}${vis.length !== n ? `, ${vis.length} com esses filtros` : ''}.` : '';
   if (!n) {
-    alvo.innerHTML = `<div class="vazio"><h3>Seu banco de questões está vazio</h3><p>Traga as questões de uma lista do Word, cole um texto ou escreva a primeira.</p>
-      <div class="acoes"><button class="bt" data-importar="word">Importar do Word</button><button class="bt principal" data-nova>Escrever uma questão</button></div></div>`;
+    alvo.innerHTML = `<div class="vazio">${ILUSTRA}<h3>Seu banco de questões está vazio</h3><p>Traga as questões de uma lista do Word, cole um texto, escreva a primeira ou copie do banco de questões.</p>
+      <div class="acoes"><button class="bt" data-importar="word">Importar do Word</button><button class="bt principal" data-nova>Escrever uma questão</button><button class="bt leve" data-ir="enem">Ver o banco de questões</button></div></div>`;
     return;
   }
   if (!vis.length) { alvo.innerHTML = '<div class="vazio"><h3>Nenhuma questão com esses filtros</h3><p>Mude a busca ou os filtros acima.</p></div>'; return; }
@@ -326,11 +352,12 @@ function abrirImportar(modo) {
   marcarGrupo('#imp-modo [data-modo]', 'modo', modo);
   $('imp-word').hidden = modo !== 'word'; $('imp-colar').hidden = modo !== 'colar';
   $('imp-passo1').hidden = false; $('imp-passo2').hidden = true;
-  $('imp-ler').hidden = false; $('imp-salvar').hidden = true; $('imp-voltar').hidden = true;
-  $('imp-ler').textContent = modo === 'word' ? 'Ler questões' : 'Ler questões';
+  $('di-titulo').textContent = 'Importar questões';
+  // no Word, escolher o arquivo já lê as questões: o botão do rodapé só serve para o texto colado
+  $('imp-ler').hidden = modo === 'word'; $('imp-salvar').hidden = true; $('imp-voltar').hidden = true;
   const ult = minhas[0] || {};
   for (const k of ['disciplina', 'serie', 'conteudo']) if (!$('imp-' + k).value) $('imp-' + k).value = ult[k] || '';
-  di.showModal();
+  if (!di.open) di.showModal();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-importar]'); if (b) abrirImportar(b.dataset.importar); });
 $('imp-modo').onclick = e => { const b = e.target.closest('[data-modo]'); if (b) abrirImportar(b.dataset.modo); };
@@ -342,9 +369,15 @@ let arquivoEscolhido = null;
 $('imp-arquivo').onchange = () => { arquivoEscolhido = $('imp-arquivo').files[0]; $('imp-arquivo').value = ''; if (arquivoEscolhido) lerImportacao(); };
 $('imp-ler').onclick = () => { if (impModo === 'word' && !arquivoEscolhido) { $('imp-arquivo').click(); return; } lerImportacao(); };
 
+// enquanto lê: o botão (texto colado) e a área do arquivo (Word) mostram que está trabalhando
+function lendo(sim) {
+  $('imp-ler').disabled = sim; $('imp-ler').textContent = sim ? 'Lendo…' : 'Ler questões';
+  zona.classList.toggle('lendo', sim);
+  $('zona-titulo').textContent = sim && arquivoEscolhido ? `Lendo ${arquivoEscolhido.name}…` : 'Escolha o arquivo do Word';
+}
 const lerImportacao = tentar(async () => {
   let blocos, avisos = [];
-  $('imp-ler').disabled = true; $('imp-ler').textContent = 'Lendo…';
+  lendo(true);
   try {
     if (impModo === 'word') {
       if (!/\.docx$/i.test(arquivoEscolhido.name)) throw new Error('Escolha um arquivo .docx (Word). Arquivos .doc antigos: abra no Word e salve como .docx.');
@@ -367,7 +400,7 @@ const lerImportacao = tentar(async () => {
       importadas.push({ ...base, ...q, linhas: q.tipo === 'discursiva' ? 6 : 0, esperada: q.esperada || '', compartilhada: false });
     }
     mostrarConferencia(avisos);
-  } finally { $('imp-ler').disabled = false; $('imp-ler').textContent = 'Ler questões'; arquivoEscolhido = null; }
+  } finally { arquivoEscolhido = null; lendo(false); }
 });
 
 // pedido para a IA (texto em modelos/pedido_ia.txt e modelos/estilos_ia.json, os mesmos do Word)
@@ -382,7 +415,7 @@ $('ia-copiar').onclick = tentar(async () => {
   const niveis = { misto: 'misture fáceis, médias e difíceis (cerca de 30% fáceis, 50% médias e 20% difíceis), em cada tipo.',
     F: 'todas fáceis.', M: 'todas de nível médio.', D: 'todas difíceis.' }[$('ia-nivel').value];
   const v = id => $(id).value.trim();
-  if (!v('imp-conteudo')) { $('imp-conteudo').focus(); throw new Error('Escreva o assunto em Conteúdo (logo abaixo).'); }
+  if (!v('imp-conteudo')) { $('imp-conteudo').focus(); throw new Error('Escreva o assunto em Conteúdo (acima).'); }
   const campos = { DISCIPLINA: v('imp-disciplina') || 'Física', SERIE: v('imp-serie') || '1º ano', ASSUNTO: v('imp-conteudo'),
     N: me + vf + di, TIPOS: tipos.length > 1 ? tipos.slice(0, -1).join(', ') + ' e ' + tipos.at(-1) : tipos[0], NIVEIS: niveis,
     ESTILO: estilos[$('ia-estilo').value][1] };
@@ -397,10 +430,10 @@ function mostrarConferencia(avisos) {
   $('imp-passo1').hidden = true; alvo.hidden = false;
   $('imp-ler').hidden = true; $('imp-voltar').hidden = false; $('imp-salvar').hidden = !importadas.length;
   $('imp-salvar').textContent = `Salvar ${importadas.length} ${importadas.length === 1 ? 'questão' : 'questões'}`;
-  $('di-titulo').textContent = importadas.length ? `Confira as ${importadas.length} questões` : 'Nenhuma questão encontrada';
+  $('di-titulo').textContent = importadas.length > 1 ? `Confira as ${importadas.length} questões` : importadas.length ? 'Confira a questão' : 'Nenhuma questão encontrada';
   alvo.innerHTML = (avisos.length ? `<div class="avisos"><b>Atenção</b><ul>${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '')
     + (importadas.length ? '<p class="ajuda">Confira o nível e a resposta de cada uma. Em <b>Editar</b> dá para corrigir o texto, as fórmulas e as imagens.</p>' : '')
-    + (importadas.length ? `<label style="display:flex;gap:.6rem;align-items:center;font-weight:600;margin:.6rem 0"><input type="checkbox" id="imp-publicas" style="width:22px;height:22px" ${impPublicas ? 'checked' : ''}>Tornar públicas estas questões (outros professores do IFTO podem ver e copiar)</label>` : '');
+    + (importadas.length ? `<label class="publicar"><input type="checkbox" id="imp-publicas" ${impPublicas ? 'checked' : ''}><span>Tornar públicas estas questões<small>Outros professores do IFTO poderão ver e copiar. Dá para tirar depois, uma por uma.</small></span></label>` : '');
   if (importadas.length) $('imp-publicas').onchange = e => { impPublicas = e.target.checked; };
   importadas.forEach((q, i) => {
     const t = tira(q, [
@@ -411,7 +444,7 @@ function mostrarConferencia(avisos) {
     aj.className = 'linha-ajuste';
     aj.innerHTML = `<div class="escolha-bolinhas">${['F', 'M', 'D'].map(n => `<button type="button" data-nivel="${n}" aria-pressed="${q.nivel === n}"><span class="bolinha ${n}">${n}</span>${NOME_NIVEL[n]}</button>`).join('')}</div>
       ${q.vf ? `<span class="etiqueta">Verdadeiro ou falso: ${esc(q.correta || '?')}</span>` : q.tipo === 'objetiva' || naImagem(q) ? `<label class="campo" style="display:flex;align-items:center;gap:.5rem"><span>Resposta</span><select>${['', ...LETRAS].map(L => `<option ${q.correta === L ? 'selected' : ''} value="${L}">${L || '—'}</option>`).join('')}</select></label>` : '<span class="etiqueta">Discursiva</span>'}`;
-    aj.querySelector('.escolha-bolinhas').onclick = e => { const b = e.target.closest('[data-nivel]'); if (!b) return; q.nivel = q.nivel === b.dataset.nivel ? '' : b.dataset.nivel; aj.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x.dataset.nivel === q.nivel)); t.querySelector('.lado .bolinha').className = 'bolinha cheia ' + q.nivel; t.querySelector('.lado .bolinha').textContent = q.nivel || '?'; };
+    aj.querySelector('.escolha-bolinhas').onclick = e => { const b = e.target.closest('[data-nivel]'); if (!b) return; q.nivel = q.nivel === b.dataset.nivel ? '' : b.dataset.nivel; aj.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x.dataset.nivel === q.nivel)); t.querySelector('.lado').innerHTML = bolinhaNivel(q.nivel); };
     const sel = aj.querySelector('select');
     if (sel) sel.onchange = () => {
       q.correta = sel.value;
@@ -451,7 +484,7 @@ function prepararCampus() {
     preencherSelect(sel, unicos([...DISCIPLINAS, ...minhas.map(q => q.disciplina)]), 'Escolha a disciplina');
     const preferida = minhas[0]?.disciplina;
     if (preferida) { sel.value = preferida; buscarCampus(); }
-    else $('lista-campus').innerHTML = '<div class="vazio"><h3>Escolha uma disciplina</h3><p>Aparecem as questões públicas dessa disciplina.</p></div>';
+    else $('lista-campus').innerHTML = `<div class="vazio">${ILUSTRA}<h3>Escolha uma disciplina</h3><p>Aparecem as questões públicas dessa disciplina.</p></div>`;
   }
 }
 // Botões de uma questão de banco: a de outra pessoa (ou que vem com o site) entra como cópia nas do professor,
@@ -499,7 +532,7 @@ function mostrarCampus() {
   $('c-resumo').textContent = campus.length ? `${vis.length} ${vis.length === 1 ? 'questão' : 'questões'}${vis.length !== campus.length ? ` de ${campus.length}` : ''}.` : '';
   $('c-mais').hidden = vis.length <= campusMostrando;
   $('c-mais').textContent = `Mostrar mais (${vis.length - campusMostrando} restantes)`;
-  if (!campus.length) { alvo.innerHTML = `<div class="vazio"><h3>Ainda não há questões de ${esc($('c-disciplina').value)} no banco</h3><p>Torne as suas públicas: em Minhas questões, toque em <b>Tornar pública</b>.</p></div>`; return; }
+  if (!campus.length) { alvo.innerHTML = `<div class="vazio">${ILUSTRA}<h3>Ainda não há questões de ${esc($('c-disciplina').value)} no banco</h3><p>Torne as suas públicas: em Minhas questões, toque em <b>Tornar pública</b>.</p></div>`; return; }
   if (!vis.length) { alvo.innerHTML = '<div class="vazio"><h3>Nada com esses filtros</h3></div>'; return; }
   alvo.replaceChildren(...vis.slice(0, campusMostrando).map(q => {
     const retirar = eu.admin && q.dono && q.dono !== eu.uid ? [{ texto: 'Retirar do banco público', classe: 'leve perigo', acao: async () => { if (!await confirmar('Retirar esta questão do banco público? Ela continua com o autor.', 'Retirar')) return; await nuvem.retirarDoBanco(q.id); campus = campus.filter(x => x.id !== q.id); mostrarCampus(); toast('Questão retirada do banco.'); } }] : [];
@@ -776,9 +809,10 @@ $('previa-versao').onclick = e => { const b = e.target.closest('[data-v]'); if (
 // o que está escolhido nas opções fechadas aparece ao lado do título "Opções"
 function resumirOpcoes() {
   const n = provaAtual.versoes?.n || 1;
-  $('resumo-opcoes').textContent = '· ' + [n > 1 ? `${n} versões` : '1 versão',
+  $('resumo-opcoes').innerHTML = [n > 1 ? `${n} versões` : '1 versão',
     { inicio: 'cartão no início', fim: 'cartão no fim', separada: 'cartão em folha separada' }[provaAtual.cartao || 'inicio'],
-    { normal: 'letra normal', grande: 'letra grande', ampliada: 'letra ampliada' }[provaAtual.letra || 'normal']].join(' · ');
+    { normal: 'letra normal', grande: 'letra grande', ampliada: 'letra ampliada' }[provaAtual.letra || 'normal']]
+    .map(t => `<span class="etiqueta">${t}</span>`).join('');
 }
 function atualizarPrevia(agora = false) {
   resumirOpcoes();
@@ -805,7 +839,7 @@ function atualizarPrevia(agora = false) {
     alvo.style.transform = `scale(${k})`;
     alvo.style.height = alvo.scrollHeight * k + 'px';
     const n = paginas.length;
-    $('paginas-info').textContent = `${n} ${n === 1 ? 'página' : 'páginas'}${vs ? ' por versão' : ''}${pt ? ` · letra ${String(pt).replace('.', ',')} pt${compacta ? ', espaços menores' : ''}` : ''}`;
+    $('paginas-info').textContent = `${n} ${n === 1 ? 'página' : 'páginas'}${vs ? ' por versão' : ''}${pt ? `, letra ${String(pt).replace('.', ',')} pt${compacta ? ', espaços menores' : ''}` : ''}`;
   }, agora ? 0 : 250);
 }
 addEventListener('resize', () => atualizarPrevia());
@@ -902,13 +936,14 @@ const carregarProvas = tentar(async () => {
   const alvo = $('lista-provas');
   alvo.innerHTML = '<p class="carregando">Carregando…</p>';
   provasSalvas = await nuvem.minhasProvas();
-  if (!provasSalvas.length) { alvo.innerHTML = '<div class="vazio" style="grid-column:1/-1"><h3>Nenhuma prova salva ainda</h3><p>Monte uma prova e toque em <b>Salvar prova</b>.</p><div class="acoes"><button class="bt principal" data-ir="montar">Montar uma prova</button></div></div>'; return; }
+  if (!provasSalvas.length) { alvo.innerHTML = `<div class="vazio" style="grid-column:1/-1">${ILUSTRA}<h3>Nenhuma prova salva ainda</h3><p>Monte uma prova e toque em <b>Salvar prova</b>.</p><div class="acoes"><button class="bt principal" data-ir="montar">Montar uma prova</button></div></div>`; return; }
   alvo.replaceChildren(...provasSalvas.map(p => {
     const el = document.createElement('article');
     el.className = 'cartao-prova';
     const n = p.itens?.length || 0;
+    const etiquetas = [p.cabecalho?.disciplina, p.cabecalho?.serie].filter(Boolean);
     el.innerHTML = `<h3>${esc(p.titulo || 'Prova sem título')}</h3>
-      <p>${esc([p.cabecalho?.disciplina, p.cabecalho?.serie].filter(Boolean).join(', ') || 'Sem disciplina')}</p>
+      <p class="etiquetas">${etiquetas.length ? etiquetas.map(t => `<span class="etiqueta">${esc(t)}</span>`).join('') : 'Sem disciplina'}</p>
       <p>${n} ${n === 1 ? 'questão' : 'questões'}, salva em ${new Date(p.atualizado).toLocaleDateString('pt-BR')}</p>
       <div class="acoes"><button class="bt pequeno principal">Abrir</button><button class="bt pequeno">Fazer cópia</button><button class="bt pequeno leve perigo">Apagar</button></div>`;
     const [abrir, copiar, apagar] = el.querySelectorAll('button');
