@@ -851,6 +851,17 @@ function conferirAntesDeImprimir() {
   return it;
 }
 const nomeArquivo = s => (provaAtual.titulo || 'prova').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + s;
+// o código do cartão sai do id da prova: salva antes de gerar o PDF. Sem internet, o PDF sai sem o código.
+async function salvarParaCodigo() {
+  if (provaAtual.id) return;
+  try {
+    await Promise.race([garantirSalva(), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 10000))]);
+    atualizarPrevia();
+  } catch (e) {
+    console.warn(e);
+    toast('Não consegui salvar a prova: o PDF sai sem o código e o QR. Confira a internet e baixe de novo.');
+  }
+}
 async function baixar(bt, gabarito) {
   if (bt.disabled) return;
   const it = conferirAntesDeImprimir();
@@ -858,6 +869,7 @@ async function baixar(bt, gabarito) {
   const rotulo = bt.textContent;
   bt.disabled = true;
   try {
+    await salvarParaCodigo();
     await baixarPdf(fabricas(it, gabarito), nomeArquivo(gabarito ? '-gabarito' : ''), t => { bt.textContent = t; }, opcoesPaginas());
   } catch (e) {
     console.error(e);
@@ -873,9 +885,13 @@ $('bt-gabarito').onclick = () => baixar($('bt-gabarito'), true);
 const comVersoes = () => (provaAtual.versoes?.n || 1) > 1;
 const versoesDe = it => gerarVersoes(ordenarItens(it), provaAtual.versoes);
 // fábricas de folha: f(pt) monta a folha com a letra em pt (0 = padrão), para paginas.js poder diminuir a letra
-const fabricas = (it, gabarito) => comVersoes()
-  ? versoesDe(it).map(v => (pt, compacta) => folhaProva(provaAtual, v.itens, { gabarito, versao: v.letra, tamanho: pt, compacta }))
-  : [(pt, compacta) => folhaProva(provaAtual, it, { gabarito, tamanho: pt, compacta })];
+const fabricas = (it, gabarito) => {
+  const linhas = it.filter(i => i.q.tipo === 'objetiva').reduce((s, i) => s + linhasCartao(i.q), 0);
+  const link = gabarito && provaAtual.id && linhas && linhas <= 40 ? linkCorretor(provaParaCorretor()) : '';
+  return comVersoes()
+    ? versoesDe(it).map(v => (pt, compacta) => folhaProva(provaAtual, v.itens, { gabarito, versao: v.letra, tamanho: pt, compacta, link }))
+    : [(pt, compacta) => folhaProva(provaAtual, it, { gabarito, tamanho: pt, compacta, link })];
+};
 const opcoesPaginas = () => ({ letra: provaAtual.letra || 'normal', ajustar: !!provaAtual.ajustar });
 
 async function garantirSalva() {
@@ -884,7 +900,9 @@ async function garantirSalva() {
 }
 // uma prova do corretor por versão
 function provaParaCorretor() {
-  const base = { id: provaAtual.id, titulo: provaAtual.titulo || 'Prova' };
+  const c = provaAtual.cabecalho || {};
+  const info = [c.disciplina, c.serie, c.curso, c.etapa, c.data && new Date(c.data + 'T12:00').toLocaleDateString('pt-BR')].filter(Boolean).join(' · ');
+  const base = { id: provaAtual.id, titulo: provaAtual.titulo || 'Prova', info };
   const itens = l => l.map(i => ({ tipo: i.q.tipo, correta: i.q.correta, pts: i.pts || 1, vf: ehVf(i.q), n: linhasCartao(i.q) }));
   if (!comVersoes()) return [paraCorretor({ ...base, itens: itens(ordenarItens(itensResolvidos())) })];
   return versoesDe(itensResolvidos()).map(v => paraCorretor({ ...base, versao: v.letra, itens: itens(v.itens) }));
@@ -899,9 +917,7 @@ $('bt-corretor').onclick = tentar(async () => {
 $('bt-link-corretor').onclick = tentar(async () => {
   if (!conferirAntesDeImprimir()) return;
   await garantirSalva();
-  const lista = provaParaCorretor();
-  if (lista.length > 1) { toast('Com versões A, B…, cada tipo tem o seu link: use "Arquivo" ou "Mandar para o Corretor".'); return; }
-  const link = linkCorretor(lista);
+  const link = linkCorretor(provaParaCorretor()); // todas as versões num link só
   if (navigator.share) { try { await navigator.share({ title: 'Gabarito: ' + (provaAtual.titulo || 'Prova'), text: 'Abra no Corretor para importar o gabarito:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(link); toast('Link copiado. Cole no WhatsApp e abra no celular.'); }
   catch (e) { window.prompt('Copie o link e abra no celular:', link); }

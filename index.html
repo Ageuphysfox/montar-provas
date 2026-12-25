@@ -17,6 +17,8 @@
 <script src="vendor/jszip.min.js" defer></script>
 <script src="vendor/cartao/omr.js" defer></script>
 <script src="vendor/cartao/card.js" defer></script>
+<script src="vendor/cartao/qrcode.js" defer></script>
+<script src="vendor/cartao/codigo.js" defer></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -230,7 +232,7 @@
                 <label class="marca-check"><input type="checkbox" id="ver-questoes" checked>Embaralhar a ordem das questões</label>
                 <label class="marca-check"><input type="checkbox" id="ver-alternativas" checked>Embaralhar as alternativas</label>
                 <button type="button" class="bt pequeno" id="bt-reembaralhar">Embaralhar de novo</button>
-                <p class="ajuda" style="margin:0">A versão A é a que você montou; as discursivas ficam no fim. Cada versão vai ao Corretor com o seu gabarito: separe as pilhas por tipo antes de corrigir.</p>
+                <p class="ajuda" style="margin:0">A versão A é a que você montou; as discursivas ficam no fim. O Corretor reconhece o tipo pelo QR do cartão: não precisa separar as pilhas.</p>
               </div>
             </fieldset>
             <fieldset style="margin-top:1rem">
@@ -256,7 +258,7 @@
             </fieldset>
             <fieldset style="margin-top:1rem">
               <legend>Corretor de Provas</legend>
-              <p class="ajuda" style="margin:0 0 .5rem">"Mandar para o Corretor" põe o gabarito no <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. Para o celular, mande o <b>link</b> pelo WhatsApp e abra: o Corretor importa o gabarito sozinho. Também dá para baixar o arquivo e, no app Android, abri-lo com o Corretor (ou usar <b>Restaurar cópia</b>).</p>
+              <p class="ajuda" style="margin:0 0 .5rem">"Mandar para o Corretor" põe o gabarito no <a href="../corretor-de-provas/" target="_blank" rel="noopener">Corretor de Provas</a> deste navegador. Para o celular, o mais fácil é o <b>QR do PDF do gabarito</b>: no Corretor, toque em <b>Ler QR do gabarito</b> e aponte. Também dá para mandar o <b>link</b> pelo WhatsApp ou baixar o arquivo. Cada cartão sai com um mini QR (sem respostas), e o Corretor sabe sozinho de que prova e tipo ele é.</p>
               <div class="acoes"><button class="bt pequeno" id="bt-link-corretor">Link para o celular</button><button class="bt pequeno" id="bt-arquivo-corretor">Arquivo para o app Android</button></div>
             </fieldset>
             </details>

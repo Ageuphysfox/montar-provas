@@ -6,6 +6,7 @@ const CARD = {
   rowY: i => 24 + 6.4 * i,
   colX: [[24, 34, 44, 54, 64], [94, 104, 114, 124, 134]],
   codeU: [112, 119, 126, 133], // quadradinhos no topo: linhas por coluna além de 6, em binário
+  qr: { u: 131, v: 4, lado: 11.55 }, // mini QR com o código da prova (codigo.js), à direita do nome
 };
 const NQ = 12;
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -265,27 +266,33 @@ function decideRow(f, vf) {
 // posição (0–4) da marca A–E, V ou F na linha
 const markIndex = m => VF.includes(m) ? VF.indexOf(m) : LETTERS.indexOf(m);
 
-// nq = questões da prova; um cartão de outro tamanho é recusado (ok: false, com rows)
-// vf[i] = true quando a questão i é de verdadeiro ou falso
-function readCard(rgba, w, h, nq = NQ, limiares = [0.72, 0.82, 0.62], vf = []) {
+// Acha o cartão na foto, sem precisar saber de que prova é: { H, rows, ch, g } ou null.
+function locateCard(rgba, w, h, limiares = [0.72, 0.82, 0.62]) {
   const g = toGray(rgba, w * h);
   for (const k of limiares) {
-    const bin = binarize(g, w, h, k);
-    const found = findCard(squareBlobs(bin, w, h), bin, w, h);
-    if (found) {
-      const lay = layoutCard(nq, vf);
-      if (found.rows !== rowsFor(lay.np)) return { ok: false, rows: found.rows };
-      const fisicas = readBubbles(g, w, h, found.H, found.rows);
-      // uma entrada por linha da prova; nas de V/F, as duas bolinhas da metade dela
-      const fills = Array.from({ length: Math.max(nq, fisicas.length) }, (_, i) => {
-        if (i >= nq) return [0, 0, 0, 0, 0];
-        const [row, half] = lay.pos[i];
-        return vf[i] ? [...fisicas[row].slice(3 * half, 3 * half + 2), 0, 0, 0] : fisicas[row];
-      });
-      return { ok: true, H: found.H, rows: found.rows, ch: cardHeight(found.rows), fills, answers: fills.map((f, i) => i < nq ? decideRow(f, vf[i]) : { mark: '', check: false }) };
-    }
+    const bin = binarize(g, w, h, k), found = findCard(squareBlobs(bin, w, h), bin, w, h);
+    if (found) return { H: found.H, rows: found.rows, ch: cardHeight(found.rows), g };
   }
-  return { ok: false };
+  return null;
+}
+// Lê as respostas de um cartão já localizado.
+// nq = questões da prova; um cartão de outro tamanho é recusado (ok: false, com rows)
+// vf[i] = true quando a questão i é de verdadeiro ou falso
+function readAnswers(loc, w, h, nq, vf = []) {
+  const lay = layoutCard(nq, vf);
+  if (loc.rows !== rowsFor(lay.np)) return { ok: false, rows: loc.rows };
+  const fisicas = readBubbles(loc.g, w, h, loc.H, loc.rows);
+  // uma entrada por linha da prova; nas de V/F, as duas bolinhas da metade dela
+  const fills = Array.from({ length: Math.max(nq, fisicas.length) }, (_, i) => {
+    if (i >= nq) return [0, 0, 0, 0, 0];
+    const [row, half] = lay.pos[i];
+    return vf[i] ? [...fisicas[row].slice(3 * half, 3 * half + 2), 0, 0, 0] : fisicas[row];
+  });
+  return { ok: true, H: loc.H, rows: loc.rows, ch: loc.ch, fills, answers: fills.map((f, i) => i < nq ? decideRow(f, vf[i]) : { mark: '', check: false }) };
+}
+function readCard(rgba, w, h, nq = NQ, limiares, vf = []) {
+  const loc = locateCard(rgba, w, h, limiares);
+  return loc ? readAnswers(loc, w, h, nq, vf) : { ok: false };
 }
 
 // Recorte "endireitado" de uma região do cartão, com s pixels por milímetro.

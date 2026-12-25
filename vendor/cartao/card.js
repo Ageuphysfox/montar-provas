@@ -2,7 +2,8 @@
 // vf[i] = true: questão de verdadeiro ou falso, só com duas bolinhas, com V e F em cinza claro dentro
 // (claro o bastante para a leitura não contar como marca).
 const VF_GRAY = 0.74;
-function cardShapes(nq, vf = []) {
+// ident = { codigo, nome }: põe o mini QR com o código e, no pé do cartão, o nome da prova e o código
+function cardShapes(nq, vf = [], ident = null) {
   const lay = layoutCard(nq, vf), rows = rowsFor(lay.np), ch = cardHeight(rows), m = CARD.marker, shapes = [];
   const box = (x, y, w, h) => shapes.push({ t: 'box', x, y, w, h });
   const line = (x1, y1, x2, y2, gray) => shapes.push({ t: 'line', x1, y1, x2, y2, gray });
@@ -12,8 +13,20 @@ function cardShapes(nq, vf = []) {
   CARD.codeU.forEach((u, i) => { if ((rows - 6) >> i & 1) box(u - 1.5, -1.5, 3, 3); }); // tamanho do cartão
   text(75, 1.1, 'CARTÃO-RESPOSTA', 3.2, true, 'center');
   text(5, 11.5, 'NOME:', 3.6, true, 'left');
-  line(19, 11.8, 145, 11.8, 0);
-  line(6, 14.8, 144, 14.8, 0.6);
+  const fim = ident ? 126 : 145; // com o QR, a linha do nome termina antes dele
+  line(19, 11.8, fim, 11.8, 0);
+  line(6, 14.8, fim - 1, 14.8, 0.6);
+  if (ident) {
+    const { u, v, lado } = CARD.qr, { n, preto } = matrizQr(textoQrCartao(ident.codigo), 'H', 'Alphanumeric'), k = lado / n;
+    for (let l = 0; l < n; l++) for (let c = 0; c < n; c++) {
+      if (!preto(l, c)) continue;
+      let f = c; while (f < n && preto(l, f)) f++;
+      box(u + c * k, v + l * k, (f - c) * k, k);
+      c = f;
+    }
+    const nome = ident.nome.length > 72 ? ident.nome.slice(0, 71).trim() + '…' : ident.nome;
+    text(75, ch + 4.6, nome + ' · código ' + codigoBonito(ident.codigo), 2.5, false, 'center');
+  }
   CARD.colX.forEach((xs, col) => {
     if (lay.np > col * rows) xs.forEach((u, o) => text(u, 19.9, LETTERS[o], 3.5, true, 'center'));
   });
@@ -33,14 +46,17 @@ function cardShapes(nq, vf = []) {
 const cardsPerPage = (nq, vf = []) => Math.max(1, Math.floor(277 / (cardHeight(rowsFor(layoutCard(nq, vf).np)) + 28)));
 
 // Um cartão num canvas, com margem branca de 7 mm até o centro dos quadrados.
-function paintCard(canvas, nq, s, vf) {
-  const { shapes, ch } = cardShapes(nq, vf);
+function paintCard(canvas, nq, s, vf, ident) {
+  const { shapes, ch } = cardShapes(nq, vf, ident);
   canvas.width = Math.round((CARD.W + 14) * s); canvas.height = Math.round((ch + 14) * s);
   const x = canvas.getContext('2d'), P = v => (v + 7) * s;
   x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.height);
   for (const p of shapes) {
     x.fillStyle = '#000';
-    if (p.t === 'box') x.fillRect(P(p.x), P(p.y), p.w * s, p.h * s);
+    if (p.t === 'box') { // cantos em pixels inteiros: sem frestas claras entre os quadradinhos do QR
+      const x0 = Math.round(P(p.x)), y0 = Math.round(P(p.y));
+      x.fillRect(x0, y0, Math.round(P(p.x + p.w)) - x0, Math.round(P(p.y + p.h)) - y0);
+    }
     else if (p.t === 'text') {
       x.font = (p.bold ? 'bold ' : '') + p.size * s + 'px Helvetica, Arial, sans-serif';
       if (p.gray) x.fillStyle = `rgb(${[1, 1, 1].map(() => Math.round(p.gray * 255))})`;
@@ -58,12 +74,15 @@ function paintCard(canvas, nq, s, vf) {
 const WIDTHS = { V: 667, F: 611, A: 722, B: 722, C: 722, D: 722, E: 667, M: 833, N: 722, O: 778, 'Ã': 722, P: 667, R: 722, S: 667, T: 611, '-': 333, ':': 333 };
 
 // PDF vetorial: folha A4 com vários cartões (ou, com solo, só um cartão na página).
-function cardPdf(nq, solo, vf) {
-  const { shapes, ch } = cardShapes(nq, vf), K = 72 / 25.4;
+// letras fora do Latin-1 no código do WinAnsi do PDF; o que não existe nele vira "?"
+const WINANSI = { '—': 0x97, '–': 0x96, '…': 0x85, '“': 0x93, '”': 0x94, '‘': 0x91, '’': 0x92, '•': 0x95 };
+const winAnsi = s => [...s].map(c => c.charCodeAt(0) < 256 ? c : String.fromCharCode(WINANSI[c] || 63)).join('');
+function cardPdf(nq, solo, vf, ident) {
+  const { shapes, ch } = cardShapes(nq, vf, ident), K = 72 / 25.4;
   const pageW = solo ? CARD.W + 14 : 210, pageH = solo ? ch + 14 : 297, per = solo ? 1 : cardsPerPage(nq, vf);
   const out = [], n = v => +v.toFixed(3), X = u => n(u * K), Y = v => n((pageH - v) * K);
   const txt = (u, v, s, size, bold, gray = 0) =>
-    out.push(`BT /${bold ? 'B' : 'R'} ${n(size * K)} Tf ${gray} g ${X(u)} ${Y(v)} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET`);
+    out.push(`BT /${bold ? 'B' : 'R'} ${n(size * K)} Tf ${gray} g ${X(u)} ${Y(v)} Td (${winAnsi(s).replace(/[\\()]/g, '\\$&')}) Tj ET`);
   for (let i = 0; i < per; i++) {
     const slot = pageH / per, ox = solo ? 7 : 30, oy = solo ? 7 : i * slot + (slot - (ch + 28)) / 2 + 13;
     if (!solo) {

@@ -2,6 +2,7 @@
 // cabeçalho em tabela, instruções, cartão-resposta, questões em 2 colunas, alternativas A–E.
 import { sanitizar } from './esquema.js';
 import { desenharFormulas } from './formula.js';
+import { idCorretor } from './corretor.js';
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -54,12 +55,13 @@ export const linhasCartao = q => ehVf(q) ? (q.afirmativas || []).length : 1;
 export const mascaraVf = itens => itens.flatMap(i => ehVf(i.q) ? Array(linhasCartao(i.q)).fill(true) : [false]);
 
 let cacheCartao = {};
-function imagemCartao(vf) {
-  const n = vf.length, chave = vf.map(Number).join('');
+// ident = { codigo, nome }: mini QR com o código da prova (sem respostas), para o Corretor saber de que prova é o cartão
+function imagemCartao(vf, ident) {
+  const n = vf.length, chave = vf.map(Number).join('') + (ident ? ident.codigo + ident.nome : '');
   if (typeof paintCard !== 'function' || n < 1 || n > 40) return null;
   if (!cacheCartao[chave]) {
     const c = document.createElement('canvas');
-    paintCard(c, n, 300 / 25.4, vf); // 300 dpi
+    paintCard(c, n, 300 / 25.4, vf, ident); // 300 dpi
     cacheCartao[chave] = c.toDataURL('image/png');
   }
   return cacheCartao[chave];
@@ -68,7 +70,19 @@ function imagemCartao(vf) {
 // curso digitado pelo professor ou, vazio, uma linha para o aluno escrever
 const campoCurso = c => c.curso ? ` <span class="curso">${esc(c.curso)}</span>` : '<span class="preencher"></span>';
 
-function cabecalho(c, titulo, gabarito, comCartao, versao) {
+// QR do PDF do gabarito: importa as respostas de todas as versões no Corretor
+let cacheQr = {};
+function blocoQr(link, codigo) {
+  if (!cacheQr[link]) {
+    const tela = document.createElement('canvas'), lado = pintarQrGabarito(tela, link);
+    cacheQr = { [link]: { img: tela.toDataURL('image/png'), mm: Math.min(60, Math.max(30, lado * 0.62)) } };
+  }
+  const { img, mm } = cacheQr[link];
+  return `<div class="qr-gab"><img src="${img}" alt="QR do gabarito" style="width:${mm.toFixed(1)}mm"><div>
+    <b>Para corrigir com o celular</b><br>Abra o Corretor de Provas, toque em <b>Ler QR do gabarito</b> e aponte para este QR. O gabarito entra sozinho${codigo ? `, e o corretor passa a reconhecer os cartões desta prova pelo código <b>${codigo}</b>` : ''}.<br><i>Contém as respostas: não mostre aos alunos.</i></div></div>`;
+}
+
+function cabecalho(c, titulo, gabarito, comCartao, versao, codigo) {
   const linha = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const inst = [c.instituicao, c.campus && `Campus ${c.campus}`].filter(Boolean).map(esc).join(' — ');
   // cada item inteiro; com letra grande a linha quebra depois de uma barra, nunca no meio de "1º Ano"
@@ -77,7 +91,7 @@ function cabecalho(c, titulo, gabarito, comCartao, versao) {
   return `<table class="cab">
     ${linha(`<b>${inst || '&nbsp;'}</b>`, `<b>${c.professor ? 'Prof. ' + esc(c.professor) : '&nbsp;'}</b>`)}
     ${linha(`<div class="linha-curso"><span>${curso ? curso + '&nbsp;| ' : ''}<b class="nw">Curso:</b></span>${campoCurso(c)}</div>`, `<b>Valor:</b> ${c.valor ? rotPts(c.valor) : '&nbsp;'}&nbsp;| <b class="nw">Nota:</b>`)}
-    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}`, `<b>Data:</b> ${data}`)}
+    ${linha(`<b>${esc(titulo || 'Avaliação')}${gabarito ? ' — GABARITO' : ''}</b>${versao ? ` <span class="tipo">Tipo ${versao}</span>` : ''}${codigo ? ` <span class="codigo">Cód. ${codigo}</span>` : ''}`, `<b>Data:</b> ${data}`)}
     ${!comCartao ? `<tr class="nome"><td colspan="2"><b>Nome:</b></td></tr>` : ''}
   </table>`;
 }
@@ -113,7 +127,8 @@ function questaoHtml(item, n, gabarito) {
 }
 
 // prova: { titulo, cabecalho, letra: 'normal'|'grande'|'ampliada' }; tamanho: letra em pt no lugar da padrão
-export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanho = 0, compacta = false } = {}) {
+// link: no gabarito, o endereço que vai no QR (linkCorretor)
+export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanho = 0, compacta = false, link = '' } = {}) {
   const c = prova.cabecalho || {};
   const ord = ordenarItens(itens);
   const obj = ord.filter(i => i.q.tipo === 'objetiva');
@@ -123,13 +138,18 @@ export function folhaProva(prova, itens, { gabarito = false, versao = '', tamanh
   if (compacta) folha.classList.add('compacta'); // espaços menores (paginas.js, para caber em menos folhas)
   if (tamanho) folha.style.setProperty('--t', tamanho + 'pt'); // letra diminuída para caber em menos folhas (paginas.js)
   const vf = mascaraVf(obj), linhas = vf.length; // linhas do cartão (cada afirmativa de V ou F é uma)
-  const img = !gabarito && linhas ? imagemCartao(vf) : null;
+  // prova ainda não salva não tem id, logo não tem código (o PDF salva a prova antes)
+  const cod = prova.id && linhas && linhas <= 40 && typeof codigoProva === 'function' ? codigoProva(idCorretor(prova.id, versao)) : '';
+  const codigo = cod && codigoBonito(cod);
+  const ident = cod ? { codigo: cod, nome: (prova.titulo || 'Prova') + (versao ? ' — Tipo ' + versao : '') } : null;
+  const img = !gabarito && linhas ? imagemCartao(vf, ident) : null;
   const inicio = []; obj.reduce((n, it) => { inicio.push(n); return n + linhasCartao(it.q); }, 1);
-  let h = cabecalho(c, prova.titulo, gabarito, !!img, versao);
+  let h = cabecalho(c, prova.titulo, gabarito, !!img, versao, codigo);
   if (gabarito) {
     h += '<h3 class="sub">Respostas das objetivas</h3><table class="grade-gab"><tr>' +
       obj.flatMap((it, i) => ehVf(it.q) ? (it.q.afirmativas || []).map((_, j) => `<td><b>${inicio[i] + j}</b> ${esc((it.q.correta || '')[j] || '—')}</td>`)
         : [`<td><b>${inicio[i]}</b> ${esc(it.q.correta || '—')}</td>`]).join('') + '</tr></table>';
+    if (link) h += blocoQr(link, codigo);
   } else {
     const instr = (c.instrucoes || INSTRUCOES_PADRAO) + (!c.instrucoes && vf.includes(true) ? ' Nas questões de verdadeiro ou falso, cada afirmativa tem a sua linha no cartão: marque V ou F.' : '');
     if (c.instrucoes !== '') h += `<p class="instrucoes"><b>Instruções:</b> ${esc(instr)}</p>`;
